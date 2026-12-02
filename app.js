@@ -5,7 +5,32 @@ import { Share } from '@capacitor/share';
 import { GoogleSignIn } from '@capawesome/capacitor-google-sign-in';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
+
+// DAYKIT_WELCOME_HANDLERS_V2: bind first-run actions before other app setup.
+const welcomeGoogleButton = document.getElementById('googleStartBtn');
+const welcomeOfflineButton = document.getElementById('offlineStartBtn');
+welcomeGoogleButton?.addEventListener('click', async () => {
+  if (welcomeGoogleButton.disabled) return;
+  welcomeGoogleButton.disabled = true;
+  const status = document.getElementById('welcomeStatus');
+  if (status) status.textContent = 'Connecting securely to Google…';
+  try {
+    const token = await getDriveAccessToken();
+    if (!token) throw new Error('Google did not return a Drive access token.');
+    closeWelcome();
+    setDriveStatus('Google account connected for this app session. Drive backup is ready.');
+  } catch (err) {
+    console.error('DAYKIT Google sign-in failed', err);
+    if (status) status.textContent = 'Google sign-in failed: ' + (err?.message || 'Please try again.');
+  } finally {
+    welcomeGoogleButton.disabled = false;
+  }
+});
+welcomeOfflineButton?.addEventListener('click', () => {
+  closeWelcome();
+});
+
 const DB='daykit-v1', STORE='records';
 let data={docs:[],expenses:[],tasks:[],warranties:[],salaryCycles:[],income:[],birthdays:[],events:[],recycleBin:[]}, db;
 let saveQueue=Promise.resolve();
@@ -426,19 +451,7 @@ function setDriveStatus(message) {
   if (el) el.textContent = message;
 }
 
-$('#googleStartBtn').onclick = async () => {
-  const btn = $('#googleStartBtn');
-  btn.disabled = true;
-  $('#welcomeStatus').textContent = 'Connecting securely to Google…';
-  try {
-    await getDriveAccessToken();
-    closeWelcome();
-    setDriveStatus('Google account connected for this app session. Drive backup is ready.');
-  } catch (err) {
-    $('#welcomeStatus').textContent = 'Could not connect: ' + (err.message || 'Please try again.');
-  } finally { btn.disabled = false; }
-};
-$('#offlineStartBtn').onclick = closeWelcome;
+// Welcome actions are bound at module startup above.
 
 
 function applyDaykitTheme(preference=localStorage.getItem('daykit-theme')||'system'){
