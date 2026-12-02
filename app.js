@@ -42,7 +42,41 @@ function render(){
   let recent=[...data.expenses.map(x=>({label:'Expense: '+x.title,date:x.date})),...data.tasks.map(x=>({label:'Task: '+x.title,date:x.date})),...data.docs.map(x=>({label:'Document: '+x.name,date:(x.created||'').slice(0,10)}))].slice(-5).reverse();
   $('#recentList').className='list'+(recent.length?'':' empty');
   $('#recentList').innerHTML=recent.length?recent.map(x=>`<div class="item"><div>${esc(x.label)}<small>${esc(x.date||'')}</small></div></div>`).join(''):translations[lang].nothing;
+  renderInsights();
 }
+
+function renderInsights(){
+  const today = dateNow();
+  const now = new Date();
+  const monthKey = today.slice(0,7);
+  const prevDate = new Date(now.getFullYear(), now.getMonth()-1, 1);
+  const prevKey = prevDate.getFullYear() + '-' + String(prevDate.getMonth()+1).padStart(2,'0');
+  const monthSpend = data.expenses.filter(x=>x.date?.startsWith(monthKey)).reduce((s,x)=>s+Number(x.amount||0),0);
+  const prevSpend = data.expenses.filter(x=>x.date?.startsWith(prevKey)).reduce((s,x)=>s+Number(x.amount||0),0);
+  const openTasks = data.tasks.filter(x=>!x.done && x.date && x.date<=today).length;
+  const soon = new Date(now.getFullYear(),now.getMonth(),now.getDate()+30).toISOString().slice(0,10);
+  const expiring = data.warranties.filter(x=>x.date && x.date>=today && x.date<=soon).length;
+  const budget = Math.max(0,Number(localStorage.getItem('daykit-monthly-budget')||0));
+  const budgetInput = $('#monthlyBudget');
+  if (budgetInput && document.activeElement!==budgetInput) budgetInput.value = budget || '';
+  const insight = $('#lifePulseText');
+  if (insight) {
+    const trend = prevSpend>0 ? (monthSpend>prevSpend ? 'up ' + Math.round((monthSpend-prevSpend)/prevSpend*100) + '% vs last month' : 'down ' + Math.round((prevSpend-monthSpend)/prevSpend*100) + '% vs last month') : 'no previous-month comparison yet';
+    const alerts=[];
+    if(openTasks) alerts.push(openTasks+' task(s) due today or overdue');
+    if(expiring) alerts.push(expiring+' warranty item(s) expire within 30 days');
+    insight.textContent = (alerts.length ? alerts.join(' · ') : 'You are all caught up on due tasks and upcoming warranties') + '. Spending this month: ' + money(monthSpend) + ' (' + trend + ').';
+  }
+  const meter = $('#budgetMeter');
+  const budgetLabel = $('#budgetLabel');
+  if (meter && budgetLabel) {
+    const pct = budget>0 ? Math.min(100,monthSpend/budget*100) : 0;
+    meter.style.width = pct + '%';
+    budgetLabel.textContent = budget>0 ? money(monthSpend) + ' of ' + money(budget) + ' (' + Math.round(pct) + '%)' : 'Set a monthly budget to track your spending.';
+  }
+}
+$('#monthlyBudget')?.addEventListener('change',e=>{localStorage.setItem('daykit-monthly-budget',String(Math.max(0,Number(e.target.value)||0)));renderInsights()});
+
 function add(arr,obj){data[arr].push({id:id(),...obj});save().then(render).catch(e=>alert('Could not save record: '+e.message))}
 function setBackupStatus(message){const el=$('#backupStatus');if(el)el.textContent=message}
 
@@ -114,8 +148,10 @@ const GOOGLE_WEB_CLIENT_ID = '76599550996-67ra78ov7fq07so8bn7us9ua36049hgv.apps.
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const DRIVE_BACKUP_NAME = 'DAYKIT-backup.json';
 let driveInitialized = false;
+let sessionDriveToken = null;
 
 async function getDriveAccessToken() {
+  if (sessionDriveToken) return sessionDriveToken;
   if (!Capacitor.isNativePlatform()) {
     throw new Error('Google Drive backup is currently available in the Android app only.');
   }
@@ -128,10 +164,21 @@ async function getDriveAccessToken() {
     throw new Error('Google did not return Drive access. Please try connecting again.');
   }
   if (result.email) localStorage.setItem('daykit-drive-email', result.email);
+  sessionDriveToken = result.accessToken;
   updateDriveAccount();
-  return result.accessToken;
+  updateWelcomeAccount();
+  return sessionDriveToken;
 }
 
+function updateWelcomeAccount() {
+  const email = localStorage.getItem('daykit-drive-email');
+  const el = $('#welcomeAccount');
+  if (el) el.textContent = email ? 'Previously connected: ' + email : 'Sign in to enable Google Drive backup, or continue offline.';
+}
+function closeWelcome() {
+  const screen = $('#welcomeScreen');
+  if (screen) screen.classList.add('hidden');
+}
 function updateDriveAccount() {
   const email = localStorage.getItem('daykit-drive-email');
   const el = $('#driveAccount');
@@ -240,6 +287,21 @@ function setDriveStatus(message) {
   const el = $('#driveStatus');
   if (el) el.textContent = message;
 }
+
+$('#googleStartBtn').onclick = async () => {
+  const btn = $('#googleStartBtn');
+  btn.disabled = true;
+  $('#welcomeStatus').textContent = 'Connecting securely to Google…';
+  try {
+    await getDriveAccessToken();
+    closeWelcome();
+    setDriveStatus('Google account connected for this app session. Drive backup is ready.');
+  } catch (err) {
+    $('#welcomeStatus').textContent = 'Could not connect: ' + (err.message || 'Please try again.');
+  } finally { btn.disabled = false; }
+};
+$('#offlineStartBtn').onclick = closeWelcome;
+
 
 $('#themeBtn').onclick=()=>{let d=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=d?'dark':'light';localStorage.setItem('daykit-theme',d?'dark':'light');$('#themeBtn').textContent=d?'☀':'☾'};
 if(localStorage.getItem('daykit-theme')==='dark'){document.documentElement.dataset.theme='dark';$('#themeBtn').textContent='☀'}
