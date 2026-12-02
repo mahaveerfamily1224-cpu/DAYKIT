@@ -5,7 +5,7 @@ import { Share } from '@capacitor/share';
 import { GoogleSignIn } from '@capawesome/capacitor-google-sign-in';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
-const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 
 // DAYKIT_WELCOME_HANDLERS_V2: bind first-run actions before other app setup.
 const welcomeGoogleButton = document.getElementById('googleStartBtn');
