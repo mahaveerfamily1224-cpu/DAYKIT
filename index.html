@@ -21,6 +21,7 @@
 <button class="tab active" data-page="home">⌂ <span data-i18n="home">Home</span></button>
 <button class="tab" data-page="docs">▤ <span data-i18n="documents">Documents</span></button>
 <button class="tab" data-page="expenses">₹ <span data-i18n="expenses">Expenses</span></button>
+<button class="tab" data-page="money">📊 <span>Money Tracker</span></button>
 <button class="tab" data-page="planner">✓ <span data-i18n="planner">Planner</span></button>
 <button class="tab" data-page="warranty">▣ <span data-i18n="warranty">Warranty</span></button>
 <button class="tab" data-page="tools">⚙ <span data-i18n="tools">Tools</span></button>
@@ -50,6 +51,52 @@
 <section id="page-warranty" class="page">
 <h2 data-i18n="warranty">Warranty tracker</h2><form id="warrantyForm" class="form"><input id="warrantyTitle" required placeholder="Product name"><input id="warrantyDate" type="date" required><input id="warrantyNotes" placeholder="Notes / shop (optional)"><button class="primary" data-i18n="saveWarranty">Save warranty</button></form><div id="warrantyList" class="list empty"></div>
 </section>
+
+<section id="page-money" class="page">
+<div class="section-head"><h2>Money Tracker</h2><span class="money-chip">Salary to salary</span></div>
+<p class="muted">Every salary cycle starts on the actual date your salary is credited. Add the date each month; DAYKIT closes the previous cycle the day before the next credit.</p>
+<div class="toolcard">
+<h3>＋ Record salary credit</h3>
+<form id="salaryForm" class="form money-form">
+<input id="salaryName" placeholder="Cycle name (optional, e.g. December salary)">
+<input id="salaryAmount" type="number" min="0.01" step="0.01" required placeholder="Salary received (₹)">
+<label class="money-field">Actual credited date<input id="salaryDate" type="date" required></label>
+<button class="primary">Save salary credit</button>
+</form>
+<div id="salaryCycleList" class="money-list"></div>
+</div>
+<div class="toolcard">
+<h3>Salary-cycle summary</h3>
+<label class="money-field">Select salary cycle<select id="moneyCycleSelect"></select></label>
+<div id="moneySummary"></div>
+</div>
+<div class="money-entry-grid">
+<div class="toolcard"><h3>＋ Add expense</h3>
+<form id="moneyExpenseForm" class="form money-form">
+<input id="moneyExpenseTitle" required placeholder="Expense name">
+<input id="moneyExpenseAmount" type="number" min="0.01" step="0.01" required placeholder="Amount (₹)">
+<select id="moneyExpenseCategory"><option>Food</option><option>Groceries</option><option>Transport</option><option>Rent</option><option>Bills & Utilities</option><option>Shopping</option><option>Health</option><option>Education</option><option>Entertainment</option><option>Travel</option><option>Other</option></select>
+<input id="moneyExpenseDate" type="date" required>
+<button class="primary">Save expense</button></form></div>
+<div class="toolcard"><h3>＋ Add other income</h3>
+<form id="moneyIncomeForm" class="form money-form">
+<input id="moneyIncomeTitle" required placeholder="Received from / details">
+<input id="moneyIncomeAmount" type="number" min="0.01" step="0.01" required placeholder="Amount (₹)">
+<select id="moneyIncomeType"><option>Refund</option><option>Gift</option><option>Interest</option><option>Bonus</option><option>Cashback</option><option>Loan Returned</option><option>Other</option></select>
+<input id="moneyIncomeDate" type="date" required>
+<button class="primary">Save other income</button></form></div>
+</div>
+<div class="money-entry-grid">
+<div class="toolcard"><h3>Daily summary</h3><div id="moneyDailySummary" class="money-list"></div></div>
+<div class="toolcard"><h3>Category-wise spending</h3><div id="moneyCategorySummary" class="money-list"></div></div>
+</div>
+<div class="money-entry-grid">
+<div class="toolcard"><h3>Expenses in selected cycle</h3><div id="moneyExpenseList" class="money-list"></div></div>
+<div class="toolcard"><h3>Other income in selected cycle</h3><div id="moneyIncomeList" class="money-list"></div></div>
+</div>
+<p class="muted">All money records are stored locally on this device and included in DAYKIT JSON backup and restore. Salary itself is recorded separately from other income.</p>
+</section>
+
 <section id="page-tools" class="page">
 <h2 data-i18n="tools">Smart tools</h2><div class="toolgrid">
 <div class="toolcard"><h3>₹ <span data-i18n="currency">Currency split</span></h3><input id="bill" type="number" placeholder="Bill total"><input id="people" type="number" min="1" value="2" placeholder="People"><button class="primary" id="splitBtn" data-i18n="calculate">Calculate</button><p id="splitResult" class="result"></p></div>
