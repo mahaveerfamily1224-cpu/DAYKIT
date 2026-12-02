@@ -142,10 +142,10 @@ async function scheduleBirthdayNotifications(){
     if(permission.display!=='granted'){$('#birthdayStatus').textContent='Notifications are disabled. Allow DAYKIT notifications in Android settings.';return}
     const makeId=(prefix,value)=>{let n=prefix;for(const ch of String(value))n=(n*31+ch.charCodeAt(0))%2000000000;return Math.max(1,n)};
     const notifications=[];
-    for(const b of data.birthdays||[]){const next=birthdayNextDate(b);if(next){if(next<=new Date()&&next.toDateString()===new Date().toDateString())next=new Date(Date.now()+60000);notifications.push({id:makeId(11,b.id),title:'🎂 Birthday reminder',body:'Today is '+b.name+"'s birthday!",schedule:{at:next,every:'year',count:20},extra:{birthdayId:b.id}})}}
+    for(const b of data.birthdays||[]){const next=birthdayNextDate(b);if(next){if(next<=new Date()&&next.toDateString()===new Date().toDateString())next=new Date(Date.now()+60000);notifications.push({id:makeId(11,b.id),title:'🎂 Birthday reminder',body:'Today is '+b.name+"'s birthday!",schedule:{at:next,every:'year'},extra:{birthdayId:b.id}})}}
     const now=new Date();
-    for(const t of data.tasks||[]){if(t.done||!t.date)continue;const at=dateFromString(t.date);at.setHours(9,0,0,0);if(at>now)notifications.push({id:makeId(22,t.id),title:'DAYKIT task reminder',body:'Task due today: '+t.title,schedule:{at},extra:{taskId:t.id}})}
-    for(const w of data.warranties||[]){if(!w.date)continue;const at=dateFromString(w.date);at.setHours(9,0,0,0);if(at>now)notifications.push({id:makeId(33,w.id),title:'DAYKIT warranty reminder',body:'Warranty expires today: '+w.title,schedule:{at},extra:{warrantyId:w.id}})}
+    for(const t of data.tasks||[]){if(t.done||!t.date)continue;let at=dateFromString(t.date);at.setHours(9,0,0,0);if(at<=now&&at.toDateString()===now.toDateString())at=new Date(Date.now()+60000);if(at>now)notifications.push({id:makeId(22,t.id),title:'DAYKIT task reminder',body:'Task due today: '+t.title,schedule:{at},extra:{taskId:t.id}})}
+    for(const w of data.warranties||[]){if(!w.date)continue;let at=dateFromString(w.date);at.setHours(9,0,0,0);if(at<=now&&at.toDateString()===now.toDateString())at=new Date(Date.now()+60000);if(at>now)notifications.push({id:makeId(33,w.id),title:'DAYKIT warranty reminder',body:'Warranty expires today: '+w.title,schedule:{at},extra:{warrantyId:w.id}})}
     if(notifications.length)await LocalNotifications.schedule({notifications});
     localStorage.setItem('daykit-birthday-notification-ids',JSON.stringify(notifications.map(n=>n.id)));
     const status=$('#birthdayStatus');if(status)status.textContent=notifications.length?notifications.length+' birthday, task and warranty reminder(s) scheduled.':'No future reminders to schedule.';
