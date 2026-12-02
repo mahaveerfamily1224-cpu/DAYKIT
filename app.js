@@ -20,7 +20,7 @@ function save(){
   saveQueue=saveQueue.catch(()=>{}).then(()=>new Promise((res,rej)=>{
     const tx=db.transaction(STORE,'readwrite');
     tx.objectStore(STORE).put(snapshot,'all');
-    tx.oncomplete=()=>{scheduleAutoSync();res()};tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Database save aborted'));
+    tx.oncomplete=()=>{scheduleAutoSync();window.DAYKITrenderCalendar?.();res()};tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Database save aborted'));
   }));
   return saveQueue;
 }
@@ -37,6 +37,7 @@ function showPage(p){
     window.DAYKITswitchPremiumView(p==='premium'?'finance':p);
   }
   if(p==='finance'||p==='vault'||p==='bills'||p==='premium')window.scrollTo({top:0,behavior:'smooth'});
+  if(p==='calendar')window.DAYKITrenderCalendar?.();
 }
 function list(sel,arr,fn){let el=$(sel);el.className='list'+(arr.length?'':' empty');el.innerHTML=arr.length?arr.map(fn).join(''):'Nothing saved yet.'}
 function render(){
