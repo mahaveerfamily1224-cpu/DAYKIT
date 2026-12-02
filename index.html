@@ -7,6 +7,7 @@
 <title>DAYKIT</title>
 </head>
 <body>
+<section id="welcomeScreen" class="welcome-screen" aria-label="Welcome to DAYKIT"><div class="welcome-panel"><div class="welcome-logo">DAY<span>KIT</span></div><p class="eyebrow">YOUR LIFE, IN ONE PLACE</p><h1>Make every day easier.</h1><p class="muted">Keep your plans, documents and money organized. Your data stays on this device; Google Drive backup is optional.</p><p id="welcomeAccount" class="welcome-account">Sign in to enable Google Drive backup, or continue offline.</p><button id="googleStartBtn" class="primary google-start">Continue with Google</button><button id="offlineStartBtn" class="offline-start">Continue offline</button><p id="welcomeStatus" class="result muted" role="status" aria-live="polite"></p><small>Google sign-in is optional. DAYKIT works without an account.</small></div></section>
 <header class="topbar"><div><div class="brand">DAY<span>KIT</span></div><div class="tag" data-i18n="tag">Your everyday life, organized.</div></div><div class="actions"><button id="langBtn" class="ghost">தமிழ்</button><button id="themeBtn" class="ghost" aria-label="Toggle theme">☾</button></div></header>
 <main>
 <section class="welcome"><div><p class="eyebrow" data-i18n="welcome">WELCOME BACK</p><h1 data-i18n="dashboard">Your dashboard</h1><p class="muted" id="today"></p></div><div class="offline"><i></i><span data-i18n="offline">Works offline</span></div></section>
@@ -15,6 +16,7 @@
 <div class="stat"><span data-i18n="spend">This month's spend</span><strong id="spendCount">₹0</strong></div>
 <div class="stat"><span data-i18n="docs">Saved documents</span><strong id="docCount">0</strong></div>
 </section>
+<div class="life-pulse toolcard"><div class="pulse-heading"><div><p class="eyebrow">DAYKIT SMART INSIGHTS</p><h2>Life Pulse</h2></div><span class="pulse-icon">✦</span></div><p id="lifePulseText" class="muted">Preparing your personal insights…</p><label class="budget-label" for="monthlyBudget">Monthly spending budget (₹)</label><input id="monthlyBudget" type="number" min="0" step="100" placeholder="Set your monthly budget"><div class="budget-track"><div id="budgetMeter" class="budget-meter"></div></div><p id="budgetLabel" class="result muted">Set a monthly budget to track your spending.</p></div>
 <nav class="tabs" id="tabs">
 <button class="tab active" data-page="home">⌂ <span data-i18n="home">Home</span></button>
 <button class="tab" data-page="docs">▤ <span data-i18n="documents">Documents</span></button>
@@ -59,6 +61,6 @@
 <h2 data-i18n="backup">Backup & restore</h2><div class="toolcard"><p data-i18n="backupHint">Export your DAYKIT records and saved documents to a backup file. Keep it somewhere safe.</p><button class="primary" id="exportBtn" data-i18n="export">Export backup</button><p id="backupStatus" class="result muted" role="status" aria-live="polite"></p><hr><label class="primary filelabel">＋ <span data-i18n="import">Restore backup</span><input id="importFile" type="file" accept=".json,application/json" hidden></label><p class="muted" data-i18n="restoreWarning">Restoring replaces the current DAYKIT data on this device.</p></div><div class="toolcard"><h3>Optional Google Drive backup</h3><p id="driveAccount" class="muted">Not connected. Connect when you want to back up.</p><p class="muted">Use the same Google account on your other DAYKIT devices. This is a manual backup and restore; it does not continuously sync in the background.</p><button class="primary" id="driveBackupBtn">Back up to Google Drive</button> <button class="primary" id="driveRestoreBtn">Restore from Google Drive</button><p id="driveStatus" class="result muted" role="status" aria-live="polite"></p></div><div class="note">⚠️ Keep a copy of your backup outside this device. Clearing app data or uninstalling the app can remove local records.</div>
 </section>
 </main>
-<footer>DAYKIT V1.1 · Local-first · No account required</footer>
+<footer>DAYKIT V2 · Smart insights · Local-first · Optional Google Drive</footer>
 <script type="module" src="./app.js"></script>
 </body></html>
