@@ -118,6 +118,7 @@
 <section id="page-calendar" class="page">
 <div class="section-head"><div><p class="eyebrow">YOUR SCHEDULE</p><h2>Calendar</h2></div><span class="money-chip">Tasks · Bills · Birthdays</span></div>
 <div class="toolcard"><div class="section-head"><button class="premium-secondary" id="calendarPrev" type="button">←</button><h3 id="calendarMonthLabel">This month</h3><button class="premium-secondary" id="calendarNext" type="button">→</button></div><div id="calendarGrid" class="dk-calendar-grid" aria-label="Monthly calendar"></div></div>
+<form id="eventForm" class="form"><input id="eventTitle" required maxlength="100" placeholder="Event name"><input id="eventDate" type="date" required><input id="eventTime" type="time"><select id="eventType"><option value="personal">Personal</option><option value="work">Work</option><option value="family">Family</option><option value="other">Other</option></select><button class="primary">＋ Save event</button></form>
 <div class="toolcard"><h3>Upcoming events</h3><div id="calendarAgenda" class="money-list"><p class="muted">Your tasks, birthdays and bills will appear here.</p></div></div>
 </section>
 <section id="page-more" class="page">
