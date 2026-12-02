@@ -433,6 +433,9 @@ $('#langBtn').onclick=()=>{lang=lang==='en'?'ta':'en';document.documentElement.l
 (async()=>{
   updateDriveAccount();
   updateWelcomeAccount();
+  // If this device has already connected a Google account, don't show the
+  // first-run welcome/sign-in screen again after an app restart.
+  if(localStorage.getItem('daykit-drive-email'))closeWelcome();
   const autoToggle=$('#autoDriveSync');if(autoToggle)autoToggle.checked=localStorage.getItem('daykit-auto-sync')==='1';
   try{db=await openDB();await load();render();await scheduleBirthdayNotifications();if(localStorage.getItem('daykit-pin-lock'))lockApp()}
   catch(e){console.error(e);alert('Local database is unavailable. Please check device storage permissions and try again.')}
