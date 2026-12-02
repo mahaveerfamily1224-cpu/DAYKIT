@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#6757d9"><meta name="description" content="DAYKIT - your everyday life, organized offline">
-<link rel="manifest" href="./manifest.json"><meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./daykit2.css"><meta name="mobile-web-app-capable" content="yes">
 <title>DAYKIT</title>
 </head>
 <body>
 <section id="lockScreen" class="welcome-screen hidden" aria-label="Unlock DAYKIT"><div class="welcome-panel"><div class="welcome-logo">DAY<span>KIT</span></div><p class="eyebrow">APP LOCK</p><h1>Welcome back.</h1><p class="muted">Enter your DAYKIT PIN to continue.</p><form id="unlockForm" class="form"><input id="unlockPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="Enter 4–8 digit PIN" required><button class="primary">Unlock DAYKIT</button></form><p id="lockError" class="result"></p></div></section>
 <section id="welcomeScreen" class="welcome-screen" aria-label="Welcome to DAYKIT"><div class="welcome-panel"><div class="welcome-logo">DAY<span>KIT</span></div><p class="eyebrow">YOUR LIFE, IN ONE PLACE</p><h1>Make every day easier.</h1><p class="muted">Keep your plans, documents and money organized. Your data stays on this device; Google Drive backup is optional.</p><p id="welcomeAccount" class="welcome-account">Sign in to enable Google Drive backup, or continue offline.</p><button id="googleStartBtn" class="primary google-start">Continue with Google</button><button id="offlineStartBtn" class="offline-start">Continue offline</button><p id="welcomeStatus" class="result muted" role="status" aria-live="polite"></p><small>Google sign-in is optional. DAYKIT works without an account.</small></div></section>
-<header class="topbar"><div><div class="brand">DAY<span>KIT</span></div><div class="tag" data-i18n="tag">Your everyday life, organized.</div></div><div class="actions"><button id="langBtn" class="ghost">தமிழ்</button><button id="themeBtn" class="ghost" aria-label="Toggle theme">☾</button></div></header>
+<header class="topbar"><div><div class="brand">DAY<span>KIT</span></div><div class="tag" data-i18n="tag">Your everyday life, organized.</div></div><div class="actions"><button id="globalSearchBtn" class="ghost" aria-label="Search DAYKIT">⌕</button><button id="langBtn" class="ghost">தமிழ்</button><button id="themeBtn" class="ghost" aria-label="Change theme">◐</button></div></header>
 <main>
 <section class="welcome"><div><p class="eyebrow" data-i18n="welcome">WELCOME BACK</p><h1 data-i18n="dashboard">Your dashboard</h1><p class="muted" id="today"></p></div><div class="offline"><i></i><span data-i18n="offline">Works offline</span></div></section>
 <section class="stats">
@@ -18,16 +18,12 @@
 <div class="stat"><span data-i18n="docs">Saved documents</span><strong id="docCount">0</strong></div>
 </section>
 <div class="life-pulse toolcard"><div class="pulse-heading"><div><p class="eyebrow">DAYKIT SMART INSIGHTS</p><h2>Life Pulse</h2></div><span class="pulse-icon">✦</span></div><p id="lifePulseText" class="muted">Preparing your personal insights…</p><label class="budget-label" for="monthlyBudget">Monthly spending budget (₹)</label><input id="monthlyBudget" type="number" min="0" step="100" placeholder="Set your monthly budget"><div class="budget-track"><div id="budgetMeter" class="budget-meter"></div></div><p id="budgetLabel" class="result muted">Set a monthly budget to track your spending.</p></div>
-<nav class="tabs" id="tabs">
-<button class="tab active" data-page="home">⌂ <span data-i18n="home">Home</span></button>
-<button class="tab" data-page="docs">▤ <span data-i18n="documents">Documents</span></button>
-<button class="tab" data-page="expenses">₹ <span data-i18n="expenses">Expenses</span></button>
-<button class="tab" data-page="money">📊 <span>Money Tracker</span></button>
-<button class="tab" data-page="birthdays">🎂 <span>Birthdays</span></button>
-<button class="tab" data-page="planner">✓ <span data-i18n="planner">Planner</span></button>
-<button class="tab" data-page="warranty">▣ <span data-i18n="warranty">Warranty</span></button>
-<button class="tab" data-page="tools">⚙ <span data-i18n="tools">Tools</span></button>
-<button class="tab" data-page="backup">⇧ <span data-i18n="backup">Backup</span></button>
+<nav class="tabs bottom-nav" id="tabs" aria-label="Main navigation">
+<button class="tab active" data-page="home"><span class="nav-icon">⌂</span><span>Home</span></button>
+<button class="tab" data-page="finance"><span class="nav-icon">◈</span><span>Finance</span></button>
+<button class="tab" data-page="planner"><span class="nav-icon">✓</span><span>Planner</span></button>
+<button class="tab" data-page="vault"><span class="nav-icon">▣</span><span>Vault</span></button>
+<button class="tab" data-page="more"><span class="nav-icon">•••</span><span>More</span></button>
 </nav>
 <section id="page-home" class="page active">
 <div class="section-head"><h2 data-i18n="quick">Quick actions</h2></div>
@@ -119,7 +115,39 @@
 <h2 data-i18n="backup">Backup & restore</h2><div class="toolcard"><p data-i18n="backupHint">Export your DAYKIT records and saved documents to a backup file. Keep it somewhere safe.</p><button class="primary" id="exportBtn" data-i18n="export">Export backup</button><p id="backupStatus" class="result muted" role="status" aria-live="polite"></p><hr><label class="primary filelabel">＋ <span data-i18n="import">Restore backup</span><input id="importFile" type="file" accept=".json,application/json" hidden></label><p class="muted" data-i18n="restoreWarning">Restoring replaces the current DAYKIT data on this device.</p></div><div class="toolcard"><h3>Google Drive sync</h3><p id="driveAccount" class="muted">Not connected. Connect when you want to sync.</p><p class="muted">Sync merges records by ID and latest edit time. Deletions are kept as tombstones so removed records do not reappear on another device.</p><label class="sync-toggle"><input type="checkbox" id="autoDriveSync"> Enable automatic sync after changes while DAYKIT is open and connected</label><button class="primary" id="syncNowBtn">Sync now</button> <button class="primary" id="driveBackupBtn">Back up to Google Drive</button> <button class="primary" id="driveRestoreBtn">Restore from Google Drive</button><p id="driveStatus" class="result muted" role="status" aria-live="polite"></p><small class="muted">Background sync while the app is fully closed is not enabled. Open DAYKIT on each device and tap Sync now, or enable automatic sync while connected.</small></div>
 <div class="toolcard"><h3>♻ Recycle Bin</h3><p class="muted">Deleted records can be restored or permanently removed.</p><div id="recycleBinList" class="money-list"></div></div><div class="note">⚠️ Keep a copy of your backup outside this device. Clearing app data or uninstalling the app can remove local records.</div>
 </section>
+<section id="page-calendar" class="page">
+<div class="section-head"><div><p class="eyebrow">YOUR SCHEDULE</p><h2>Calendar</h2></div><span class="money-chip">Tasks · Bills · Birthdays</span></div>
+<div class="toolcard"><div class="section-head"><button class="premium-secondary" id="calendarPrev" type="button">←</button><h3 id="calendarMonthLabel">This month</h3><button class="premium-secondary" id="calendarNext" type="button">→</button></div><div id="calendarGrid" class="dk-calendar-grid" aria-label="Monthly calendar"></div></div>
+<div class="toolcard"><h3>Upcoming events</h3><div id="calendarAgenda" class="money-list"><p class="muted">Your tasks, birthdays and bills will appear here.</p></div></div>
+</section>
+<section id="page-more" class="page">
+<div class="welcome"><div><p class="eyebrow">YOUR WORKSPACE</p><h1>More from DAYKIT</h1><p class="muted">All your tools, records and preferences in one place.</p></div></div>
+<div class="more-grid">
+<button class="more-card" data-go="calendar"><span class="more-icon">▦</span><span><b>Calendar</b><small>Events and due dates</small></span></button>
+<button class="more-card" data-go="docs"><span class="more-icon">▤</span><span><b>Documents</b><small>Files and records</small></span></button>
+<button class="more-card" data-go="expenses"><span class="more-icon">₹</span><span><b>Expenses</b><small>Daily spending</small></span></button>
+<button class="more-card" data-go="money"><span class="more-icon">◈</span><span><b>Money Tracker</b><small>Salary and income</small></span></button>
+<button class="more-card" data-go="birthdays"><span class="more-icon">♡</span><span><b>Birthdays</b><small>Important dates</small></span></button>
+<button class="more-card" data-go="warranty"><span class="more-icon">▣</span><span><b>Warranty</b><small>Product protection</small></span></button>
+<button class="more-card" data-go="tools"><span class="more-icon">⌘</span><span><b>Tools</b><small>Everyday utilities</small></span></button>
+<button class="more-card" data-go="backup"><span class="more-icon">☁</span><span><b>Backup & Sync</b><small>Protect your data</small></span></button>
+<button class="more-card" data-go="premium" data-premium-view="reports"><span class="more-icon">▥</span><span><b>Reports</b><small>Understand your activity</small></span></button>
+<button class="more-card" data-go="premium" data-premium-view="storage"><span class="more-icon">▦</span><span><b>Storage Manager</b><small>Manage device space</small></span></button>
+<button class="more-card" data-go="premium" data-premium-view="security"><span class="more-icon">♧</span><span><b>Security</b><small>App and Vault protection</small></span></button>
+<button class="more-card" data-go="premium" data-premium-view="settings"><span class="more-icon">⚙</span><span><b>Settings</b><small>Preferences and account</small></span></button>
+</div>
+</section>
 </main>
+<details class="quick-add" id="quickAdd">
+<summary aria-label="Quick Add">＋</summary>
+<div class="quick-add-menu">
+<button type="button" data-go="expenses" data-focus="expenseTitle">₹ <span>Add expense</span></button>
+<button type="button" data-go="planner" data-focus="taskTitle">✓ <span>Add task</span></button>
+<button type="button" data-go="docs" data-focus="docFile">▤ <span>Add document</span></button>
+<button type="button" data-go="bills" data-focus="billName">▣ <span>Add bill</span></button>
+<button type="button" data-go="calendar" data-focus="calendarMonthLabel">▦ <span>Add event</span></button>
+</div>
+</details>
 <footer>DAYKIT V2 · Smart insights · Local-first · Optional Google Drive</footer>
 <script type="module" src="./app.js"></script>
 <script type="module" src="./premium.js"></script>
