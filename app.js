@@ -6,7 +6,7 @@ import { GoogleSignIn } from '@capawesome/capacitor-google-sign-in';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const DB='daykit-v1', STORE='records';
-let data={docs:[],expenses:[],tasks:[],warranties:[]}, db;
+let data={docs:[],expenses:[],tasks:[],warranties:[],salaryCycles:[],income:[]}, db;
 let saveQueue=Promise.resolve();
 const translations={
 en:{tag:'Your everyday life, organized.',welcome:'WELCOME BACK',dashboard:'Your dashboard',offline:'Works offline',tasks:'Pending tasks',spend:"This month's spend",docs:'Saved documents',home:'Home',documents:'Documents',expenses:'Expenses',planner:'Planner',warranty:'Warranty',tools:'Tools',backup:'Backup',quick:'Quick actions',adddoc:'Add document',addexpense:'Add expense',addtask:'Add task',addwarranty:'Add warranty',recent:'Recent activity',nothing:'Nothing here yet. Add your first item.',privacy:'Your information stays on this device. Export a backup regularly.',upload:'Add file',docHint:'Files are saved on this device.',saveExpense:'Save expense',addTaskBtn:'Add task',saveWarranty:'Save warranty',currency:'Currency split',calculate:'Calculate',qr:'QR generator',makeQR:'Create QR',unit:'Unit converter',convert:'Convert to miles',backupHint:'Export your DAYKIT records and saved documents to a backup file. Keep it somewhere safe.',export:'Export backup',import:'Restore backup',restoreWarning:'Restoring replaces the current DAYKIT data on this device.'},
@@ -43,6 +43,7 @@ function render(){
   $('#recentList').className='list'+(recent.length?'':' empty');
   $('#recentList').innerHTML=recent.length?recent.map(x=>`<div class="item"><div>${esc(x.label)}<small>${esc(x.date||'')}</small></div></div>`).join(''):translations[lang].nothing;
   renderInsights();
+  renderMoney();
 }
 
 function renderInsights(){
@@ -78,11 +79,44 @@ function renderInsights(){
 $('#monthlyBudget')?.addEventListener('change',e=>{localStorage.setItem('daykit-monthly-budget',String(Math.max(0,Number(e.target.value)||0)));renderInsights()});
 
 function add(arr,obj){data[arr].push({id:id(),...obj});save().then(render).catch(e=>alert('Could not save record: '+e.message))}
+
+const EXPENSE_CATEGORIES=["Food","Groceries","Transport","Rent","Bills & Utilities","Shopping","Health","Education","Entertainment","Travel","Other"];
+const INCOME_TYPES=["Refund","Gift","Interest","Bonus","Cashback","Loan Returned","Other"];
+function localDateString(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
+function dateFromString(s){const p=String(s||"").split("-").map(Number);return p.length===3?new Date(p[0],p[1]-1,p[2]):new Date(NaN)}
+function moneyDate(s){return s?dateFromString(s).toLocaleDateString(undefined,{day:"2-digit",month:"short",year:"numeric"}):"—"}
+function sortedCycles(){return (data.salaryCycles||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
+function cycleEnd(cycles,i){return i<cycles.length-1?localDateString(new Date(dateFromString(cycles[i+1].date).getTime()-86400000)):""}
+function cycleForDate(date,cycles){for(let i=0;i<cycles.length;i++){const end=cycleEnd(cycles,i);if(date>=cycles[i].date&&(!end||date<=end))return cycles[i]}return null}
+function cycleTotals(c,cycles){const i=cycles.findIndex(x=>x.id===c.id),end=cycleEnd(cycles,i)||localDateString(new Date());const expenses=data.expenses.filter(x=>x.date>=c.date&&x.date<=end);const income=(data.income||[]).filter(x=>x.date>=c.date&&x.date<=end);const spent=expenses.reduce((s,x)=>s+Number(x.amount||0),0),other=income.reduce((s,x)=>s+Number(x.amount||0),0),salary=Number(c.amount||0);return {end,expenses,income,spent,other,salary,available:salary+other,balance:salary+other-spent,days:Math.max(1,Math.floor((dateFromString(end)-dateFromString(c.date))/86400000)+1)}}
+function renderMoney(){
+  if(!$("#moneyCycleSelect"))return;
+  const cycles=sortedCycles(),select=$("#moneyCycleSelect"),previous=select.value;
+  select.innerHTML=cycles.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name||"Salary cycle")+' · '+moneyDate(c.date)+'</option>').join("");
+  if(cycles.some(c=>c.id===previous))select.value=previous;else if(cycles.length)select.value=cycles[cycles.length-1].id;
+  $("#salaryCycleList").innerHTML=cycles.length?cycles.slice().reverse().map(c=>{const i=cycles.findIndex(x=>x.id===c.id),t=cycleTotals(c,cycles),end=cycleEnd(cycles,i);return '<div class="money-row"><div><b>'+esc(c.name||"Salary")+' · '+money(c.amount)+'</b><small>'+moneyDate(c.date)+' → '+(end?moneyDate(end):"Ongoing")+'</small></div><button class="delete" data-cycle-del="'+esc(c.id)+'">Delete</button></div>'}).join(""):'<p class="muted">Add your first salary credit to start tracking.</p>';
+  const selected=cycles.find(c=>c.id===select.value),summary=$("#moneySummary");
+  if(!selected){summary.innerHTML='<p class="muted">Add a salary credit to see your salary-cycle summary.</p>';$("#moneyDailySummary").innerHTML="";$("#moneyCategorySummary").innerHTML="";return}
+  const t=cycleTotals(selected,cycles),spentPct=t.available>0?Math.round(t.spent/t.available*100):0;
+  summary.innerHTML='<div class="money-metrics"><div><small>Salary received</small><b>'+money(t.salary)+'</b></div><div><small>Other income</small><b>'+money(t.other)+'</b></div><div><small>Total available</small><b>'+money(t.available)+'</b></div><div><small>Total spent</small><b>'+money(t.spent)+'</b></div><div><small>Balance left</small><b>'+money(t.balance)+'</b></div><div><small>Used</small><b>'+spentPct+'%</b></div></div><p class="muted">Cycle: '+moneyDate(selected.date)+' to '+(cycleEnd(cycles,cycles.findIndex(x=>x.id===selected.id))?moneyDate(t.end):"today (ongoing)")+' · Average spend/day: '+money(t.spent/Math.max(1,Math.min(t.days,Math.floor((dateFromString(localDateString(new Date()))-dateFromString(selected.date))/86400000)+1)))+'</p>';
+  const byDate={};t.expenses.forEach(x=>{byDate[x.date]=byDate[x.date]||{spent:0,income:0,count:0};byDate[x.date].spent+=Number(x.amount||0);byDate[x.date].count++});t.income.forEach(x=>{byDate[x.date]=byDate[x.date]||{spent:0,income:0,count:0};byDate[x.date].income+=Number(x.amount||0)});
+  $("#moneyDailySummary").innerHTML=Object.keys(byDate).sort().reverse().map(d=>'<div class="money-row"><div><b>'+moneyDate(d)+'</b><small>'+byDate[d].count+' expense entries · Income '+money(byDate[d].income)+'</small></div><b>'+money(byDate[d].spent)+'</b></div>').join("")||'<p class="muted">No transactions in this salary cycle yet.</p>';
+  const cats={};t.expenses.forEach(x=>cats[x.category]=(cats[x.category]||0)+Number(x.amount||0));
+  $("#moneyCategorySummary").innerHTML=Object.keys(cats).sort((a,b)=>cats[b]-cats[a]).map(k=>'<div class="money-row"><span>'+esc(k)+'</span><b>'+money(cats[k])+' <small>('+Math.round(cats[k]/Math.max(1,t.spent)*100)+'%)</small></b></div>').join("")||'<p class="muted">Category totals will appear when you add expenses.</p>';
+  $("#moneyExpenseList").innerHTML=t.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="money-row"><div><b>'+esc(x.title)+'</b><small>'+moneyDate(x.date)+' · '+esc(x.category)+'</small></div><b>'+money(x.amount)+'</b></div>').join("")||'<p class="muted">No expenses in this cycle.</p>';
+  $("#moneyIncomeList").innerHTML=t.income.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="money-row"><div><b>'+esc(x.title)+'</b><small>'+moneyDate(x.date)+' · '+esc(x.type)+'</small></div><b>+'+money(x.amount)+'</b></div>').join("")||'<p class="muted">No other income in this cycle.</p>';
+}
+$("#salaryForm")?.addEventListener("submit",e=>{e.preventDefault();const date=$("#salaryDate").value,amount=Number($("#salaryAmount").value),cycles=sortedCycles();if(!date||!(amount>0))return;if(cycles.some(c=>c.date===date)){alert("A salary credit is already recorded for this date.");return}data.salaryCycles.push({id:id(),name:$("#salaryName").value.trim()||("Salary "+(cycles.length+1)),date,amount});data.salaryCycles.sort((a,b)=>a.date.localeCompare(b.date));save().then(render).catch(err=>alert("Could not save salary: "+err.message));e.target.reset();$("#salaryDate").value=dateNow()});
+$("#moneyExpenseForm")?.addEventListener("submit",e=>{e.preventDefault();const title=$("#moneyExpenseTitle").value.trim(),amount=Number($("#moneyExpenseAmount").value),date=$("#moneyExpenseDate").value;if(!title||!(amount>0)||!date)return;add("expenses",{title,amount,category:$("#moneyExpenseCategory").value,date});e.target.reset();$("#moneyExpenseDate").value=dateNow()});
+$("#moneyIncomeForm")?.addEventListener("submit",e=>{e.preventDefault();const title=$("#moneyIncomeTitle").value.trim(),amount=Number($("#moneyIncomeAmount").value),date=$("#moneyIncomeDate").value;if(!title||!(amount>0)||!date)return;add("income",{title,amount,type:$("#moneyIncomeType").value,date});e.target.reset();$("#moneyIncomeDate").value=dateNow()});
+$("#moneyCycleSelect")?.addEventListener("change",renderMoney);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-cycle-del]");if(b&&confirm("Delete this salary cycle? Expenses and income will remain saved, but their cycle assignment may change.")){data.salaryCycles=data.salaryCycles.filter(c=>c.id!==b.dataset.cycleDel);save().then(render).catch(err=>alert("Could not delete salary cycle: "+err.message))}});
+
 function setBackupStatus(message){const el=$('#backupStatus');if(el)el.textContent=message}
 
 $('#tabs').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)showPage(b.dataset.page)});
 $$('[data-go]').forEach(b=>b.onclick=()=>showPage(b.dataset.go));
-$('#expenseDate').value=dateNow();$('#taskDate').value=dateNow();$('#warrantyDate').value=dateNow();
+$('#expenseDate').value=dateNow();$('#salaryDate')?.setAttribute('value',dateNow());$('#moneyExpenseDate')?.setAttribute('value',dateNow());$('#moneyIncomeDate')?.setAttribute('value',dateNow());$('#taskDate').value=dateNow();$('#warrantyDate').value=dateNow();
 $('#today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 $('#expenseForm').onsubmit=e=>{e.preventDefault();add('expenses',{title:$('#expenseTitle').value,amount:Number($('#expenseAmount').value),category:$('#expenseCategory').value,date:$('#expenseDate').value});e.target.reset();$('#expenseDate').value=dateNow()};
 $('#taskForm').onsubmit=e=>{e.preventDefault();add('tasks',{title:$('#taskTitle').value,date:$('#taskDate').value,done:false});e.target.reset();$('#taskDate').value=dateNow()};
@@ -103,8 +137,9 @@ $('#qrBtn').onclick=()=>{let t=$('#qrText').value.trim();if(!t)return;$('#qrResu
 function validateBackup(obj){
   if(!obj||obj.app!=='DAYKIT'||!obj.data||typeof obj.data!=='object')throw new Error('This is not a valid DAYKIT backup.');
   for(const key of ['docs','expenses','tasks','warranties'])if(!Array.isArray(obj.data[key]))throw new Error('Backup is missing '+key+'.');
+  for(const key of ['salaryCycles','income'])if(obj.data[key]!==undefined&&!Array.isArray(obj.data[key]))throw new Error('Backup contains invalid '+key+'.');
   for(const doc of obj.data.docs)if(!doc||typeof doc!=='object'||typeof doc.name!=='string')throw new Error('Backup contains an invalid document record.');
-  return {docs:obj.data.docs,expenses:obj.data.expenses,tasks:obj.data.tasks,warranties:obj.data.warranties};
+  return {docs:obj.data.docs,expenses:obj.data.expenses,tasks:obj.data.tasks,warranties:obj.data.warranties,salaryCycles:obj.data.salaryCycles||[],income:obj.data.income||[]};
 }
 $('#exportBtn').onclick=async()=>{
   const btn=$('#exportBtn');btn.disabled=true;setBackupStatus('Preparing backup…');
