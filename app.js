@@ -3,10 +3,11 @@ import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { GoogleSignIn } from '@capawesome/capacitor-google-sign-in';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const DB='daykit-v1', STORE='records';
-let data={docs:[],expenses:[],tasks:[],warranties:[],salaryCycles:[],income:[]}, db;
+let data={docs:[],expenses:[],tasks:[],warranties:[],salaryCycles:[],income:[],birthdays:[],recycleBin:[]}, db;
 let saveQueue=Promise.resolve();
 const translations={
 en:{tag:'Your everyday life, organized.',welcome:'WELCOME BACK',dashboard:'Your dashboard',offline:'Works offline',tasks:'Pending tasks',spend:"This month's spend",docs:'Saved documents',home:'Home',documents:'Documents',expenses:'Expenses',planner:'Planner',warranty:'Warranty',tools:'Tools',backup:'Backup',quick:'Quick actions',adddoc:'Add document',addexpense:'Add expense',addtask:'Add task',addwarranty:'Add warranty',recent:'Recent activity',nothing:'Nothing here yet. Add your first item.',privacy:'Your information stays on this device. Export a backup regularly.',upload:'Add file',docHint:'Files are saved on this device.',saveExpense:'Save expense',addTaskBtn:'Add task',saveWarranty:'Save warranty',currency:'Currency split',calculate:'Calculate',qr:'QR generator',makeQR:'Create QR',unit:'Unit converter',convert:'Convert to miles',backupHint:'Export your DAYKIT records and saved documents to a backup file. Keep it somewhere safe.',export:'Export backup',import:'Restore backup',restoreWarning:'Restoring replaces the current DAYKIT data on this device.'},
@@ -44,6 +45,8 @@ function render(){
   $('#recentList').innerHTML=recent.length?recent.map(x=>`<div class="item"><div>${esc(x.label)}<small>${esc(x.date||'')}</small></div></div>`).join(''):translations[lang].nothing;
   renderInsights();
   renderMoney();
+  renderBirthdays();
+  renderRecycleBin();
 }
 
 function renderInsights(){
@@ -78,7 +81,7 @@ function renderInsights(){
 }
 $('#monthlyBudget')?.addEventListener('change',e=>{localStorage.setItem('daykit-monthly-budget',String(Math.max(0,Number(e.target.value)||0)));renderInsights()});
 
-function add(arr,obj){data[arr].push({id:id(),...obj});save().then(render).catch(e=>alert('Could not save record: '+e.message))}
+function add(arr,obj){data[arr].push({id:id(),updatedAt:new Date().toISOString(),...obj});save().then(render).then(()=>{if(arr==='birthdays')scheduleBirthdayNotifications()}).catch(e=>alert('Could not save record: '+e.message))}
 
 const EXPENSE_CATEGORIES=["Food","Groceries","Transport","Rent","Bills & Utilities","Shopping","Health","Education","Entertainment","Travel","Other"];
 const INCOME_TYPES=["Refund","Gift","Interest","Bonus","Cashback","Loan Returned","Other"];
@@ -112,6 +115,84 @@ $("#moneyIncomeForm")?.addEventListener("submit",e=>{e.preventDefault();const ti
 $("#moneyCycleSelect")?.addEventListener("change",renderMoney);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-cycle-del]");if(b&&confirm("Delete this salary cycle? Expenses and income will remain saved, but their cycle assignment may change.")){data.salaryCycles=data.salaryCycles.filter(c=>c.id!==b.dataset.cycleDel);save().then(render).catch(err=>alert("Could not delete salary cycle: "+err.message))}});
 
+
+/* Birthday calendar and on-device annual reminders */
+function birthdayNextDate(b){
+  const parts=String(b.date||'').split('-').map(Number);if(parts.length!==3)return null;
+  const today=new Date();today.setHours(0,0,0,0);
+  let year=today.getFullYear(),month=parts[1]-1,day=parts[2];
+  const make=y=>{const last=new Date(y,month+1,0).getDate();return new Date(y,month,Math.min(day,last),9,0,0,0)};
+  let next=make(year);if(next<today)next=make(year+1);return next;
+}
+function renderBirthdays(){
+  const listEl=$('#birthdayList');if(!listEl)return;
+  const items=(data.birthdays||[]).map(b=>({b,next:birthdayNextDate(b)})).filter(x=>x.next).sort((a,b)=>a.next-b.next);
+  listEl.innerHTML=items.length?items.map(({b,next})=>{const parts=b.date.split('-'),age=new Date().getFullYear()-Number(parts[0])-(new Date().getMonth()<Number(parts[1])-1|| (new Date().getMonth()===Number(parts[1])-1&&new Date().getDate()<Number(parts[2]))?1:0);return '<div class="item"><div><b>🎂 '+esc(b.name)+'</b><small>'+String(parts[2]).padStart(2,'0')+'/'+String(parts[1]).padStart(2,'0')+' · '+next.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+' · '+(age>=0?age+' years old':'')+'</small></div><button class="delete" data-birthday-del="'+esc(b.id)+'">Delete</button></div>'}).join(''):'<p class="muted">Add birthdays to see upcoming celebrations.</p>';
+  const todayItems=items.filter(x=>x.next.toDateString()===new Date().toDateString());
+  const summary=$('#birthdaySummary');if(summary)summary.textContent=todayItems.length?todayItems.map(x=>x.b.name).join(', ')+' birthday today!':items.length?items.slice(0,3).map(x=>x.b.name+' · '+x.next.toLocaleDateString(undefined,{day:'numeric',month:'short'})).join('  |  '):'No birthdays added yet.';
+}
+async function scheduleBirthdayNotifications(){
+  if(!Capacitor.isNativePlatform())return;
+  try{
+    let permission=await LocalNotifications.checkPermissions();
+    if(permission.display!=='granted')permission=await LocalNotifications.requestPermissions();
+    if(permission.display!=='granted'){$('#birthdayStatus').textContent='Notifications are disabled. Allow DAYKIT notifications in Android settings.';return}
+    const stored=JSON.parse(localStorage.getItem('daykit-birthday-notification-ids')||'[]');
+    if(stored.length)await LocalNotifications.cancel({notifications:stored.map(id=>({id}))});
+    const notifications=(data.birthdays||[]).map((b,i)=>{const next=birthdayNextDate(b);if(!next)return null;let numeric=0;for(const ch of String(b.id))numeric=(numeric*31+ch.charCodeAt(0))%2000000000;return {id:Math.max(1,numeric),title:'🎂 Birthday reminder',body:'Today is '+b.name+"'s birthday!",schedule:{at:next,every:'year',count:20},extra:{birthdayId:b.id}}}).filter(Boolean);
+    if(notifications.length)await LocalNotifications.schedule({notifications});
+    localStorage.setItem('daykit-birthday-notification-ids',JSON.stringify(notifications.map(n=>n.id)));
+    const status=$('#birthdayStatus');if(status)status.textContent=notifications.length?notifications.length+' annual birthday reminder(s) scheduled for 9:00 AM.':'No birthday reminders to schedule.';
+  }catch(err){console.error('Birthday notification scheduling failed',err);const status=$('#birthdayStatus');if(status)status.textContent='Could not schedule reminders: '+(err.message||'Check notification permissions.')}
+}
+$('#birthdayForm')?.addEventListener('submit',e=>{e.preventDefault();const name=$('#birthdayName').value.trim(),date=$('#birthdayDate').value;if(!name||!date)return;add('birthdays',{name,date});e.target.reset();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-birthday-del]');if(b&&confirm('Move this birthday to Recycle Bin?')){const record=data.birthdays.find(x=>x.id===b.dataset.birthdayDel);if(record){data.recycleBin.push({id:id(),collection:'birthdays',record,deletedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});data.birthdays=data.birthdays.filter(x=>x.id!==record.id);save().then(render).then(scheduleBirthdayNotifications)}}});
+function renderRecycleBin(){
+  const el=$('#recycleBinList');if(!el)return;
+  el.innerHTML=data.recycleBin.length?data.recycleBin.slice().reverse().map(x=>'<div class="item"><div><b>'+esc(x.record?.name||x.record?.title||x.record?.name||'Deleted item')+'</b><small>'+esc(x.collection)+' · Deleted '+new Date(x.deletedAt).toLocaleDateString()+'</small></div><div><button class="delete" data-restore="'+esc(x.id)+'">Restore</button> <button class="delete" data-purge="'+esc(x.id)+'">Delete forever</button></div></div>').join(''):'<p class="muted">Recycle Bin is empty.</p>';
+}
+document.addEventListener('click',e=>{
+ const restore=e.target.closest('[data-restore]');if(restore){const item=data.recycleBin.find(x=>x.id===restore.dataset.restore);if(item){if(!Array.isArray(data[item.collection]))data[item.collection]=[];data[item.collection].push(item.record);data.recycleBin=data.recycleBin.filter(x=>x.id!==item.id);save().then(render).then(scheduleBirthdayNotifications)}}
+ const purge=e.target.closest('[data-purge]');if(purge&&confirm('Permanently delete this item?')){data.recycleBin=data.recycleBin.filter(x=>x.id!==purge.dataset.purge);save().then(render)}
+});
+/* App lock: locally salted PBKDF2 PIN verifier */
+async function pinDigest(pin,salt){
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new Uint8Array(salt.match(/.{1,2}/g).map(x=>parseInt(x,16))),iterations:120000,hash:'SHA-256'},material,256);
+ return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function randomSalt(){return [...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function verifyPin(pin){const saved=JSON.parse(localStorage.getItem('daykit-pin-lock')||'null');return !!saved&&await pinDigest(pin,saved.salt)===saved.hash}
+function lockApp(){const overlay=$('#lockScreen');if(overlay){overlay.classList.remove('hidden');$('#unlockPin')?.focus()}}
+$('#pinSetupForm')?.addEventListener('submit',async e=>{e.preventDefault();const pin=$('#newPin').value;if(!/^\\d{4,8}$/.test(pin)){alert('Choose a PIN with 4 to 8 digits.');return}const salt=randomSalt();localStorage.setItem('daykit-pin-lock',JSON.stringify({salt,hash:await pinDigest(pin,salt)}));e.target.reset();$('#pinStatus').textContent='App lock enabled. Use Lock now to secure DAYKIT.'});
+$('#lockNowBtn')?.addEventListener('click',lockApp);
+$('#unlockForm')?.addEventListener('submit',async e=>{e.preventDefault();const pin=$('#unlockPin').value;if(await verifyPin(pin)){ $('#lockScreen').classList.add('hidden');$('#unlockPin').value='';$('#lockError').textContent='';}else{$('#lockError').textContent='Incorrect PIN. Try again.';$('#unlockPin').value=''}});
+/* Merge-by-record-ID sync: newest updated record wins; delete tombstones prevent resurrection. */
+function recordTime(x){return Date.parse(x?.updatedAt||x?.deletedAt||x?.created||x?.date||0)||0}
+function mergeCloudData(local,remote){
+ const keys=['docs','expenses','tasks','warranties','salaryCycles','income','birthdays'];
+ const merged={};for(const key of keys){const map=new Map();for(const x of [...(remote[key]||[]),...(local[key]||[])]){if(!x?.id)continue;const old=map.get(x.id);if(!old||recordTime(x)>=recordTime(old))map.set(x.id,x)}merged[key]=[...map.values()]}
+ const tombstones=new Map();for(const x of [...(remote.recycleBin||[]),...(local.recycleBin||[])]){const key=x.collection+':'+x.record?.id,old=tombstones.get(key);if(!old||recordTime(x)>=recordTime(old))tombstones.set(key,x)}
+ merged.recycleBin=[...tombstones.values()];
+ for(const tomb of merged.recycleBin){const key=tomb.collection,arr=merged[key];if(!Array.isArray(arr))continue;const active=arr.find(x=>x.id===tomb.record?.id);if(active&&recordTime(tomb)>=recordTime(active))merged[key]=arr.filter(x=>x.id!==active.id)}
+ return merged;
+}
+let autoSyncTimer=null,isSyncing=false;
+function scheduleAutoSync(){if(!sessionDriveToken||!$('#autoDriveSync')?.checked||isSyncing)return;clearTimeout(autoSyncTimer);autoSyncTimer=setTimeout(()=>syncDrive({silent:true}),2500)}
+async function syncDrive({silent=false}={}){
+ if(isSyncing)return;isSyncing=true;const status=$('#driveStatus');if(status&&!silent)status.textContent='Syncing and safely merging device data…';
+ try{
+  const token=await getDriveAccessToken(),remote=await findDriveBackup(token);let cloud={};
+  if(remote){const response=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(remote.id)+'?alt=media',{headers:{Authorization:'Bearer '+token}});if(!response.ok)throw new Error('Could not read cloud data ('+response.status+').');cloud=validateBackup(await response.json())}
+  const merged=mergeCloudData(data,cloud);const previous=data;data=merged;
+  try{await save();const payload={app:'DAYKIT',version:2,exported:new Date().toISOString(),data:JSON.parse(JSON.stringify(data))};await writeDriveBackup(token,remote?.id,JSON.stringify(payload));render();await scheduleBirthdayNotifications();localStorage.setItem('daykit-last-sync',new Date().toISOString());if(status)status.textContent='Sync complete. This device and Google Drive are merged.'}
+  catch(err){data=previous;throw err}
+ }catch(err){console.error('DAYKIT sync failed',err);if(status&&!silent)status.textContent='Sync failed: '+(err.message||'Please retry.')}
+ finally{isSyncing=false}
+}
+$('#syncNowBtn')?.addEventListener('click',()=>syncDrive());
+$('#autoDriveSync')?.addEventListener('change',e=>{localStorage.setItem('daykit-auto-sync',e.target.checked?'1':'0');if(e.target.checked&&sessionDriveToken)syncDrive()});
+
 function setBackupStatus(message){const el=$('#backupStatus');if(el)el.textContent=message}
 
 $('#tabs').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)showPage(b.dataset.page)});
@@ -128,7 +209,7 @@ $('#docFile').onchange=async e=>{
   catch(err){alert('Could not read this file: '+err.message)}
   e.target.value='';
 };
-document.addEventListener('click',e=>{let b=e.target.closest('[data-del]');if(b&&confirm('Delete this item?')){data[b.dataset.del]=data[b.dataset.del].filter(x=>x.id!==b.dataset.id);save().then(render).catch(err=>alert('Delete failed: '+err.message))}});
+document.addEventListener('click',e=>{let b=e.target.closest('[data-del]');if(b&&confirm('Move this item to Recycle Bin?')){const collection=b.dataset.del;const record=data[collection].find(x=>x.id===b.dataset.id);if(record){data.recycleBin.push({id:id(),collection,record,deletedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});data[collection]=data[collection].filter(x=>x.id!==b.dataset.id);save().then(render).catch(err=>alert('Delete failed: '+err.message))}}});
 document.addEventListener('change',e=>{if(e.target.dataset.done){let x=data.tasks.find(x=>x.id===e.target.dataset.done);if(x)x.done=e.target.checked;save().then(render).catch(err=>alert('Update failed: '+err.message))}});
 $('#splitBtn').onclick=()=>{let a=Number($('#bill').value),p=Number($('#people').value);$('#splitResult').textContent=a>0&&p>0?'Each person pays '+money(a/p):'Enter a valid bill and number of people.'};
 $('#unitBtn').onclick=()=>$('#unitResult').textContent=Number($('#km').value)>=0?(Number($('#km').value)*.621371).toFixed(2)+' miles':'Enter kilometres';
@@ -137,9 +218,9 @@ $('#qrBtn').onclick=()=>{let t=$('#qrText').value.trim();if(!t)return;$('#qrResu
 function validateBackup(obj){
   if(!obj||obj.app!=='DAYKIT'||!obj.data||typeof obj.data!=='object')throw new Error('This is not a valid DAYKIT backup.');
   for(const key of ['docs','expenses','tasks','warranties'])if(!Array.isArray(obj.data[key]))throw new Error('Backup is missing '+key+'.');
-  for(const key of ['salaryCycles','income'])if(obj.data[key]!==undefined&&!Array.isArray(obj.data[key]))throw new Error('Backup contains invalid '+key+'.');
+  for(const key of ['salaryCycles','income','birthdays','recycleBin'])if(obj.data[key]!==undefined&&!Array.isArray(obj.data[key]))throw new Error('Backup contains invalid '+key+'.');
   for(const doc of obj.data.docs)if(!doc||typeof doc!=='object'||typeof doc.name!=='string')throw new Error('Backup contains an invalid document record.');
-  return {docs:obj.data.docs,expenses:obj.data.expenses,tasks:obj.data.tasks,warranties:obj.data.warranties,salaryCycles:obj.data.salaryCycles||[],income:obj.data.income||[]};
+  return {docs:obj.data.docs,expenses:obj.data.expenses,tasks:obj.data.tasks,warranties:obj.data.warranties,salaryCycles:obj.data.salaryCycles||[],income:obj.data.income||[],birthdays:obj.data.birthdays||[],recycleBin:obj.data.recycleBin||[]};
 }
 $('#exportBtn').onclick=async()=>{
   const btn=$('#exportBtn');btn.disabled=true;setBackupStatus('Preparing backup…');
@@ -200,6 +281,7 @@ async function getDriveAccessToken() {
   }
   if (result.email) localStorage.setItem('daykit-drive-email', result.email);
   sessionDriveToken = result.accessToken;
+  if(localStorage.getItem('daykit-auto-sync')==='1')setTimeout(()=>syncDrive({silent:true}),300);
   updateDriveAccount();
   updateWelcomeAccount();
   return sessionDriveToken;
@@ -345,7 +427,8 @@ $('#langBtn').onclick=()=>{lang=lang==='en'?'ta':'en';document.documentElement.l
 (async()=>{
   updateDriveAccount();
   updateWelcomeAccount();
-  try{db=await openDB();await load();render()}
+  const autoToggle=$('#autoDriveSync');if(autoToggle)autoToggle.checked=localStorage.getItem('daykit-auto-sync')==='1';
+  try{db=await openDB();await load();render();await scheduleBirthdayNotifications();if(localStorage.getItem('daykit-pin-lock'))lockApp()}
   catch(e){console.error(e);alert('Local database is unavailable. Please check device storage permissions and try again.')}
 })();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service worker registration failed',err)));
