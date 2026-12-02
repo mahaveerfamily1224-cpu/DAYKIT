@@ -56,7 +56,7 @@ function renderBills(){const upcoming=premium.bills.slice().sort((a,b)=>a.date.l
 async function scheduleBillNotifications(){if(!Capacitor.isNativePlatform())return;try{const permission=await LocalNotifications.checkPermissions();if(permission.display!=='granted'){const p=await LocalNotifications.requestPermissions();if(p.display!=='granted')return}const notes=premium.bills.filter(x=>x.date>=today()).map(x=>{const at=new Date(x.date+'T09:00:00');return {id:Math.max(1,Math.abs([...x.id].reduce((a,c)=>(a*31+c.charCodeAt(0))%2000000000,71))),title:'DAYKIT bill reminder',body:x.name+' · '+money(x.amount)+' due today',schedule:{at}}});if(notes.length)await LocalNotifications.schedule({notifications:notes})}catch(e){console.warn('Bill reminders unavailable',e)}}
 function base64(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes)))}
 function unbase64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
-async async function makeVaultRecoveryPayload(master,passphrase){
+async function makeVaultRecoveryPayload(master,passphrase){
   if(typeof passphrase!=='string'||passphrase.length<12)throw new Error('Recovery passphrase must contain at least 12 characters.');
   const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
   const key=await derive(passphrase,salt),raw=await crypto.subtle.exportKey('raw',master);
