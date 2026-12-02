@@ -2,3 +2,21 @@
 /* DAYKIT V2 welcome and Life Pulse */
 .welcome-screen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:22px;background:linear-gradient(145deg,#17152d,#3a2d75 55%,#6757d9);color:#fff}.welcome-screen.hidden{display:none}.welcome-panel{width:min(100%,470px);padding:34px;border:1px solid #ffffff2b;border-radius:28px;background:#ffffff12;backdrop-filter:blur(18px);box-shadow:0 24px 80px #08061666}.welcome-logo{font-size:29px;font-weight:950;letter-spacing:2px}.welcome-logo span{color:#c8beff}.welcome-panel .eyebrow{color:#d5ceff;margin-top:35px}.welcome-panel h1{font-size:35px;line-height:1.1;margin:10px 0 14px}.welcome-panel .muted{color:#e0ddf3;line-height:1.6}.welcome-account{font-size:12px;color:#e0ddf3;margin:22px 0 12px}.google-start,.offline-start{width:100%;padding:14px;margin-top:10px;border-radius:13px}.google-start{background:#fff;color:#242238}.offline-start{background:#ffffff12;color:#fff;border:1px solid #ffffff55}.welcome-panel small{display:block;text-align:center;color:#d0cbea;margin-top:17px}.welcome-panel .result{color:#fff}.life-pulse{margin:16px 0 22px;background:linear-gradient(135deg,var(--card),var(--soft))}.pulse-heading{display:flex;justify-content:space-between;align-items:center}.pulse-heading h2{margin:2px 0 10px}.pulse-icon{font-size:28px;color:var(--accent)}.budget-label{display:block;font-size:12px;font-weight:700;margin:16px 0 7px}.life-pulse input{width:100%;padding:11px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px}.budget-track{height:9px;border-radius:20px;background:var(--line);overflow:hidden;margin-top:14px}.budget-meter{height:100%;width:0;background:var(--accent);border-radius:20px;transition:width .25s}.life-pulse .result{margin-bottom:0}
 @media(max-width:620px){.welcome-panel{padding:26px 22px}.welcome-panel h1{font-size:30px}}
+
+
+/* DAYKIT Money Tracker */
+.money-chip{display:inline-block;padding:7px 11px;border-radius:20px;background:var(--soft);color:var(--accent);font-size:12px;font-weight:750;white-space:nowrap}
+.money-field{display:flex;flex-direction:column;gap:7px;color:var(--muted);font-size:12px;font-weight:650}
+.money-field input,.money-field select{width:100%;padding:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px}
+.money-form{margin:12px 0 4px}
+.money-list{margin-top:12px}
+.money-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.money-row:last-child{border-bottom:0}
+.money-row small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.money-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.money-metrics>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.money-metrics small{display:block;color:var(--muted);font-size:11px}
+.money-metrics b{display:block;margin-top:6px;font-size:16px;overflow-wrap:anywhere}
+.money-entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+#page-money>.toolcard{margin-top:12px}
+@media(max-width:620px){.money-entry-grid{grid-template-columns:1fr}.money-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.money-metrics b{font-size:14px}.money-field{grid-column:1/-1}}
