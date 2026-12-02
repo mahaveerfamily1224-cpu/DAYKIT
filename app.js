@@ -29,7 +29,15 @@ function id(){return crypto.randomUUID?crypto.randomUUID():String(Date.now()+Mat
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function money(n){return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n||0)}
 function dateNow(){return new Date().toISOString().slice(0,10)}
-function showPage(p){$$('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+p));$$('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===p))}
+function showPage(p){
+  const target=(p==='finance'||p==='vault'||p==='bills')?'premium':p;
+  $('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+target));
+  $('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===p));
+  if(['finance','vault','bills','premium'].includes(p)&&window.DAYKITswitchPremiumView){
+    window.DAYKITswitchPremiumView(p==='premium'?'finance':p);
+  }
+  if(p==='finance'||p==='vault'||p==='bills'||p==='premium')window.scrollTo({top:0,behavior:'smooth'});
+}
 function list(sel,arr,fn){let el=$(sel);el.className='list'+(arr.length?'':' empty');el.innerHTML=arr.length?arr.map(fn).join(''):'Nothing saved yet.'}
 function render(){
   $('#taskCount').textContent=data.tasks.filter(x=>!x.done).length;
@@ -202,7 +210,13 @@ $('#autoDriveSync')?.addEventListener('change',e=>{localStorage.setItem('daykit-
 function setBackupStatus(message){const el=$('#backupStatus');if(el)el.textContent=message}
 
 $('#tabs').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)showPage(b.dataset.page)});
-$$('[data-go]').forEach(b=>b.onclick=()=>showPage(b.dataset.go));
+$('[data-go]').forEach(b=>b.onclick=()=>{
+  showPage(b.dataset.go);
+  if(b.dataset.premiumView&&window.DAYKITswitchPremiumView)window.DAYKITswitchPremiumView(b.dataset.premiumView);
+  const focus=b.dataset.focus;
+  if(focus)setTimeout(()=>{const el=document.getElementById(focus);if(el&&el.type!=='file')el.focus();else if(el?.type==='file')el.click()},180);
+  const quick=$('#quickAdd');if(quick)quick.open=false;
+});
 $('#expenseDate').value=dateNow();if($('#salaryDate'))$('#salaryDate').value=dateNow();if($('#moneyExpenseDate'))$('#moneyExpenseDate').value=dateNow();if($('#moneyIncomeDate'))$('#moneyIncomeDate').value=dateNow();$('#taskDate').value=dateNow();$('#warrantyDate').value=dateNow();
 $('#today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 $('#expenseForm').onsubmit=e=>{e.preventDefault();add('expenses',{title:$('#expenseTitle').value,amount:Number($('#expenseAmount').value),category:$('#expenseCategory').value,date:$('#expenseDate').value});e.target.reset();$('#expenseDate').value=dateNow()};
@@ -426,8 +440,20 @@ $('#googleStartBtn').onclick = async () => {
 $('#offlineStartBtn').onclick = closeWelcome;
 
 
-$('#themeBtn').onclick=()=>{let d=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=d?'dark':'light';localStorage.setItem('daykit-theme',d?'dark':'light');$('#themeBtn').textContent=d?'☀':'☾'};
-if(localStorage.getItem('daykit-theme')==='dark'){document.documentElement.dataset.theme='dark';$('#themeBtn').textContent='☀'}
+function applyDaykitTheme(preference=localStorage.getItem('daykit-theme')||'system'){
+  if(preference==='system'){delete document.documentElement.dataset.theme}
+  else document.documentElement.dataset.theme=preference;
+  const button=$('#themeBtn');
+  if(button){button.textContent=preference==='system'?'◐':preference==='dark'?'☀':'☾';button.title='Theme: '+preference+' (tap to change'}
+}
+let themePreference=localStorage.getItem('daykit-theme')||'system';
+applyDaykitTheme(themePreference);
+$('#themeBtn').onclick=()=>{
+  themePreference=themePreference==='system'?'light':themePreference==='light'?'dark':'system';
+  localStorage.setItem('daykit-theme',themePreference);applyDaykitTheme(themePreference);
+};
+$('#globalSearchBtn')?.addEventListener('click',()=>{showPage('finance');setTimeout(()=>$('#universalSearch')?.focus(),180)});
+
 $('#langBtn').onclick=()=>{lang=lang==='en'?'ta':'en';document.documentElement.lang=lang;$$('[data-i18n]').forEach(el=>{let k=el.dataset.i18n;if(translations[lang][k])el.textContent=translations[lang][k]});$('#langBtn').textContent=lang==='en'?'தமிழ்':'English';render()};
 
 (async()=>{
