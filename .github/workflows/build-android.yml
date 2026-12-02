@@ -52,6 +52,20 @@ jobs:
           grep -q 'android.permission.SCHEDULE_EXACT_ALARM' "$MANIFEST" || sed -i '/<manifest/a\    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />' "$MANIFEST"
           grep -q 'android.permission.POST_NOTIFICATIONS' "$MANIFEST" || sed -i '/<manifest/a\    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />' "$MANIFEST"
 
+      - name: Generate premium DAYKIT launcher icons
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          RES=android/app/src/main/res
+          rm -f "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
+          for spec in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            density=${spec%%:*}
+            size=${spec##*:}
+            mkdir -p "$RES/mipmap-$density"
+            convert dist/icons/daykit-icon.svg -resize "${size}x${size}" "$RES/mipmap-$density/ic_launcher.png"
+            cp "$RES/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher_round.png"
+          done
+
       - name: Sync Android project
         run: npx cap sync android
 
