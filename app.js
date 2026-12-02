@@ -20,7 +20,7 @@ function save(){
   saveQueue=saveQueue.catch(()=>{}).then(()=>new Promise((res,rej)=>{
     const tx=db.transaction(STORE,'readwrite');
     tx.objectStore(STORE).put(snapshot,'all');
-    tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Database save aborted'));
+    tx.oncomplete=()=>{scheduleAutoSync();res()};tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Database save aborted'));
   }));
   return saveQueue;
 }
@@ -133,6 +133,7 @@ function renderBirthdays(){
 }
 async function scheduleBirthdayNotifications(){
   if(!Capacitor.isNativePlatform())return;
+  if(!(data.birthdays||[]).length){const status=$('#birthdayStatus');if(status)status.textContent='Add a birthday to enable yearly notifications.';return}
   try{
     let permission=await LocalNotifications.checkPermissions();
     if(permission.display!=='granted')permission=await LocalNotifications.requestPermissions();
@@ -164,7 +165,7 @@ async function pinDigest(pin,salt){
 function randomSalt(){return [...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function verifyPin(pin){const saved=JSON.parse(localStorage.getItem('daykit-pin-lock')||'null');return !!saved&&await pinDigest(pin,saved.salt)===saved.hash}
 function lockApp(){const overlay=$('#lockScreen');if(overlay){overlay.classList.remove('hidden');$('#unlockPin')?.focus()}}
-$('#pinSetupForm')?.addEventListener('submit',async e=>{e.preventDefault();const pin=$('#newPin').value;if(!/^\\d{4,8}$/.test(pin)){alert('Choose a PIN with 4 to 8 digits.');return}const salt=randomSalt();localStorage.setItem('daykit-pin-lock',JSON.stringify({salt,hash:await pinDigest(pin,salt)}));e.target.reset();$('#pinStatus').textContent='App lock enabled. Use Lock now to secure DAYKIT.'});
+$('#pinSetupForm')?.addEventListener('submit',async e=>{e.preventDefault();const pin=$('#newPin').value;if(!/^\d{4,8}$/.test(pin)){alert('Choose a PIN with 4 to 8 digits.');return}const salt=randomSalt();localStorage.setItem('daykit-pin-lock',JSON.stringify({salt,hash:await pinDigest(pin,salt)}));e.target.reset();$('#pinStatus').textContent='App lock enabled. Use Lock now to secure DAYKIT.'});
 $('#lockNowBtn')?.addEventListener('click',lockApp);
 $('#unlockForm')?.addEventListener('submit',async e=>{e.preventDefault();const pin=$('#unlockPin').value;if(await verifyPin(pin)){ $('#lockScreen').classList.add('hidden');$('#unlockPin').value='';$('#lockError').textContent='';}else{$('#lockError').textContent='Incorrect PIN. Try again.';$('#unlockPin').value=''}});
 /* Merge-by-record-ID sync: newest updated record wins; delete tombstones prevent resurrection. */
@@ -210,7 +211,7 @@ $('#docFile').onchange=async e=>{
   e.target.value='';
 };
 document.addEventListener('click',e=>{let b=e.target.closest('[data-del]');if(b&&confirm('Move this item to Recycle Bin?')){const collection=b.dataset.del;const record=data[collection].find(x=>x.id===b.dataset.id);if(record){data.recycleBin.push({id:id(),collection,record,deletedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});data[collection]=data[collection].filter(x=>x.id!==b.dataset.id);save().then(render).catch(err=>alert('Delete failed: '+err.message))}}});
-document.addEventListener('change',e=>{if(e.target.dataset.done){let x=data.tasks.find(x=>x.id===e.target.dataset.done);if(x)x.done=e.target.checked;save().then(render).catch(err=>alert('Update failed: '+err.message))}});
+document.addEventListener('change',e=>{if(e.target.dataset.done){let x=data.tasks.find(x=>x.id===e.target.dataset.done);if(x){x.done=e.target.checked;x.updatedAt=new Date().toISOString()}save().then(render).catch(err=>alert('Update failed: '+err.message))}});
 $('#splitBtn').onclick=()=>{let a=Number($('#bill').value),p=Number($('#people').value);$('#splitResult').textContent=a>0&&p>0?'Each person pays '+money(a/p):'Enter a valid bill and number of people.'};
 $('#unitBtn').onclick=()=>$('#unitResult').textContent=Number($('#km').value)>=0?(Number($('#km').value)*.621371).toFixed(2)+' miles':'Enter kilometres';
 $('#qrBtn').onclick=()=>{let t=$('#qrText').value.trim();if(!t)return;$('#qrResult').textContent='Offline QR generation will be added in a later release.'};
