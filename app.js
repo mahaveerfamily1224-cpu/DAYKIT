@@ -116,7 +116,7 @@ function setBackupStatus(message){const el=$('#backupStatus');if(el)el.textConte
 
 $('#tabs').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)showPage(b.dataset.page)});
 $$('[data-go]').forEach(b=>b.onclick=()=>showPage(b.dataset.go));
-$('#expenseDate').value=dateNow();$('#salaryDate')?.setAttribute('value',dateNow());$('#moneyExpenseDate')?.setAttribute('value',dateNow());$('#moneyIncomeDate')?.setAttribute('value',dateNow());$('#taskDate').value=dateNow();$('#warrantyDate').value=dateNow();
+$('#expenseDate').value=dateNow();if($('#salaryDate'))$('#salaryDate').value=dateNow();if($('#moneyExpenseDate'))$('#moneyExpenseDate').value=dateNow();if($('#moneyIncomeDate'))$('#moneyIncomeDate').value=dateNow();$('#taskDate').value=dateNow();$('#warrantyDate').value=dateNow();
 $('#today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 $('#expenseForm').onsubmit=e=>{e.preventDefault();add('expenses',{title:$('#expenseTitle').value,amount:Number($('#expenseAmount').value),category:$('#expenseCategory').value,date:$('#expenseDate').value});e.target.reset();$('#expenseDate').value=dateNow()};
 $('#taskForm').onsubmit=e=>{e.preventDefault();add('tasks',{title:$('#taskTitle').value,date:$('#taskDate').value,done:false});e.target.reset();$('#taskDate').value=dateNow()};
