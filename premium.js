@@ -79,7 +79,7 @@ async function upgradeVaultRecovery(){
     notify('Legacy cloud recovery replaced with an encrypted recovery copy.');
   }catch(e){notify('Recovery upgrade failed: '+e.message)}
 }
-function derive(pin,salt){const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function derive(pin,salt){const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function wrapMaster(master,pin){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await derive(pin,salt),raw=await crypto.subtle.exportKey('raw',master),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,raw);return {salt:base64(salt),iv:base64(iv),cipher:base64(cipher),v:1}}
 async function unwrapMaster(envelope,pin){const key=await derive(pin,unbase64(envelope.salt));const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:unbase64(envelope.iv)},key,unbase64(envelope.cipher));return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt'])}
 async function encryptText(text,key){const iv=crypto.getRandomValues(new Uint8Array(12)),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(text));return {iv:base64(iv),cipher:base64(cipher)}}
