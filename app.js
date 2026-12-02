@@ -109,7 +109,7 @@ function renderMoney(){
   $("#moneyExpenseList").innerHTML=t.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="money-row"><div><b>'+esc(x.title)+'</b><small>'+moneyDate(x.date)+' · '+esc(x.category)+'</small></div><b>'+money(x.amount)+'</b></div>').join("")||'<p class="muted">No expenses in this cycle.</p>';
   $("#moneyIncomeList").innerHTML=t.income.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="money-row"><div><b>'+esc(x.title)+'</b><small>'+moneyDate(x.date)+' · '+esc(x.type)+'</small></div><b>+'+money(x.amount)+'</b></div>').join("")||'<p class="muted">No other income in this cycle.</p>';
 }
-$("#salaryForm")?.addEventListener("submit",e=>{e.preventDefault();const date=$("#salaryDate").value,amount=Number($("#salaryAmount").value),cycles=sortedCycles();if(!date||!(amount>0))return;if(cycles.some(c=>c.date===date)){alert("A salary credit is already recorded for this date.");return}data.salaryCycles.push({id:id(),name:$("#salaryName").value.trim()||("Salary "+(cycles.length+1)),date,amount});data.salaryCycles.sort((a,b)=>a.date.localeCompare(b.date));save().then(render).catch(err=>alert("Could not save salary: "+err.message));e.target.reset();$("#salaryDate").value=dateNow()});
+$("#salaryForm")?.addEventListener("submit",e=>{e.preventDefault();const date=$("#salaryDate").value,amount=Number($("#salaryAmount").value),cycles=sortedCycles();if(!date||!(amount>0))return;if(cycles.some(c=>c.date===date)){alert("A salary credit is already recorded for this date.");return}data.salaryCycles.push({id:id(),updatedAt:new Date().toISOString(),name:$("#salaryName").value.trim()||("Salary "+(cycles.length+1)),date,amount});data.salaryCycles.sort((a,b)=>a.date.localeCompare(b.date));save().then(render).catch(err=>alert("Could not save salary: "+err.message));e.target.reset();$("#salaryDate").value=dateNow()});
 $("#moneyExpenseForm")?.addEventListener("submit",e=>{e.preventDefault();const title=$("#moneyExpenseTitle").value.trim(),amount=Number($("#moneyExpenseAmount").value),date=$("#moneyExpenseDate").value;if(!title||!(amount>0)||!date)return;add("expenses",{title,amount,category:$("#moneyExpenseCategory").value,date});e.target.reset();$("#moneyExpenseDate").value=dateNow()});
 $("#moneyIncomeForm")?.addEventListener("submit",e=>{e.preventDefault();const title=$("#moneyIncomeTitle").value.trim(),amount=Number($("#moneyIncomeAmount").value),date=$("#moneyIncomeDate").value;if(!title||!(amount>0)||!date)return;add("income",{title,amount,type:$("#moneyIncomeType").value,date});e.target.reset();$("#moneyIncomeDate").value=dateNow()});
 $("#moneyCycleSelect")?.addEventListener("change",renderMoney);
@@ -133,16 +133,16 @@ function renderBirthdays(){
 }
 async function scheduleBirthdayNotifications(){
   if(!Capacitor.isNativePlatform())return;
-  if(!(data.birthdays||[]).length&&!(data.tasks||[]).some(x=>!x.done&&x.date)&&!(data.warranties||[]).some(x=>x.date)){const status=$('#birthdayStatus');if(status)status.textContent='Add a birthday or a dated task / warranty to enable reminders.';return}
   try{
+    const stored=JSON.parse(localStorage.getItem('daykit-birthday-notification-ids')||'[]');
+    if(stored.length)await LocalNotifications.cancel({notifications:stored.map(id=>({id}))});
+    if(!(data.birthdays||[]).length&&!(data.tasks||[]).some(x=>!x.done&&x.date)&&!(data.warranties||[]).some(x=>x.date)){localStorage.setItem('daykit-birthday-notification-ids','[]');const status=$('#birthdayStatus');if(status)status.textContent='Add a birthday or a dated task / warranty to enable reminders.';return}
     let permission=await LocalNotifications.checkPermissions();
     if(permission.display!=='granted')permission=await LocalNotifications.requestPermissions();
     if(permission.display!=='granted'){$('#birthdayStatus').textContent='Notifications are disabled. Allow DAYKIT notifications in Android settings.';return}
-    const stored=JSON.parse(localStorage.getItem('daykit-birthday-notification-ids')||'[]');
-    if(stored.length)await LocalNotifications.cancel({notifications:stored.map(id=>({id}))});
     const makeId=(prefix,value)=>{let n=prefix;for(const ch of String(value))n=(n*31+ch.charCodeAt(0))%2000000000;return Math.max(1,n)};
     const notifications=[];
-    for(const b of data.birthdays||[]){const next=birthdayNextDate(b);if(next)notifications.push({id:makeId(11,b.id),title:'🎂 Birthday reminder',body:'Today is '+b.name+"'s birthday!",schedule:{at:next,every:'year',count:20},extra:{birthdayId:b.id}})}
+    for(const b of data.birthdays||[]){const next=birthdayNextDate(b);if(next){if(next<=new Date()&&next.toDateString()===new Date().toDateString())next=new Date(Date.now()+60000);notifications.push({id:makeId(11,b.id),title:'🎂 Birthday reminder',body:'Today is '+b.name+"'s birthday!",schedule:{at:next,every:'year',count:20},extra:{birthdayId:b.id}})}}
     const now=new Date();
     for(const t of data.tasks||[]){if(t.done||!t.date)continue;const at=dateFromString(t.date);at.setHours(9,0,0,0);if(at>now)notifications.push({id:makeId(22,t.id),title:'DAYKIT task reminder',body:'Task due today: '+t.title,schedule:{at},extra:{taskId:t.id}})}
     for(const w of data.warranties||[]){if(!w.date)continue;const at=dateFromString(w.date);at.setHours(9,0,0,0);if(at>now)notifications.push({id:makeId(33,w.id),title:'DAYKIT warranty reminder',body:'Warranty expires today: '+w.title,schedule:{at},extra:{warrantyId:w.id}})}
@@ -155,11 +155,11 @@ $('#birthdayForm')?.addEventListener('submit',e=>{e.preventDefault();const name=
 document.addEventListener('click',e=>{const b=e.target.closest('[data-birthday-del]');if(b&&confirm('Move this birthday to Recycle Bin?')){const record=data.birthdays.find(x=>x.id===b.dataset.birthdayDel);if(record){data.recycleBin.push({id:id(),collection:'birthdays',record,deletedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});data.birthdays=data.birthdays.filter(x=>x.id!==record.id);save().then(render).then(scheduleBirthdayNotifications)}}});
 function renderRecycleBin(){
   const el=$('#recycleBinList');if(!el)return;
-  el.innerHTML=data.recycleBin.length?data.recycleBin.slice().reverse().map(x=>'<div class="item"><div><b>'+esc(x.record?.name||x.record?.title||x.record?.name||'Deleted item')+'</b><small>'+esc(x.collection)+' · Deleted '+new Date(x.deletedAt).toLocaleDateString()+'</small></div><div><button class="delete" data-restore="'+esc(x.id)+'">Restore</button> <button class="delete" data-purge="'+esc(x.id)+'">Delete forever</button></div></div>').join(''):'<p class="muted">Recycle Bin is empty.</p>';
+  const visible=data.recycleBin.filter(x=>!x.permanent);el.innerHTML=visible.length?visible.slice().reverse().map(x=>'<div class="item"><div><b>'+esc(x.record?.name||x.record?.title||x.record?.name||'Deleted item')+'</b><small>'+esc(x.collection)+' · Deleted '+new Date(x.deletedAt).toLocaleDateString()+'</small></div><div><button class="delete" data-restore="'+esc(x.id)+'">Restore</button> <button class="delete" data-purge="'+esc(x.id)+'">Delete forever</button></div></div>').join(''):'<p class="muted">Recycle Bin is empty.</p>';
 }
 document.addEventListener('click',e=>{
- const restore=e.target.closest('[data-restore]');if(restore){const item=data.recycleBin.find(x=>x.id===restore.dataset.restore);if(item){if(!Array.isArray(data[item.collection]))data[item.collection]=[];data[item.collection].push(item.record);data.recycleBin=data.recycleBin.filter(x=>x.id!==item.id);save().then(render).then(scheduleBirthdayNotifications)}}
- const purge=e.target.closest('[data-purge]');if(purge&&confirm('Permanently delete this item?')){data.recycleBin=data.recycleBin.filter(x=>x.id!==purge.dataset.purge);save().then(render)}
+ const restore=e.target.closest('[data-restore]');if(restore){const item=data.recycleBin.find(x=>x.id===restore.dataset.restore);if(item){if(!Array.isArray(data[item.collection]))data[item.collection]=[];data[item.collection].push({...item.record,updatedAt:new Date().toISOString()});data.recycleBin=data.recycleBin.filter(x=>x.id!==item.id);save().then(render).then(scheduleBirthdayNotifications)}}
+ const purge=e.target.closest('[data-purge]');if(purge&&confirm('Permanently delete this item?')){const item=data.recycleBin.find(x=>x.id===purge.dataset.purge);if(item){item.permanent=true;item.updatedAt=new Date().toISOString()}save().then(render)}
 });
 /* App lock: locally salted PBKDF2 PIN verifier */
 async function pinDigest(pin,salt){
