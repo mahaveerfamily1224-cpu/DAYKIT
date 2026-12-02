@@ -62,7 +62,7 @@ jobs:
             density=${spec%%:*}
             size=${spec##*:}
             mkdir -p "$RES/mipmap-$density"
-            convert dist/icons/daykit-icon.svg -resize "${size}x${size}" "$RES/mipmap-$density/ic_launcher.png"
+            rsvg-convert -w "$size" -h "$size" dist/icons/daykit-icon.svg -o "$RES/mipmap-$density/ic_launcher.png"
             cp "$RES/mipmap-$density/ic_launcher.png" "$RES/mipmap-$density/ic_launcher_round.png"
           done
 
