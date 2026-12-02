@@ -81,7 +81,7 @@ function renderInsights(){
 }
 $('#monthlyBudget')?.addEventListener('change',e=>{localStorage.setItem('daykit-monthly-budget',String(Math.max(0,Number(e.target.value)||0)));renderInsights()});
 
-function add(arr,obj){data[arr].push({id:id(),updatedAt:new Date().toISOString(),...obj});save().then(render).then(()=>{if(arr==='birthdays')scheduleBirthdayNotifications()}).catch(e=>alert('Could not save record: '+e.message))}
+function add(arr,obj){data[arr].push({id:id(),updatedAt:new Date().toISOString(),...obj});save().then(render).then(()=>{if(['birthdays','tasks','warranties'].includes(arr))scheduleBirthdayNotifications()}).catch(e=>alert('Could not save record: '+e.message))}
 
 const EXPENSE_CATEGORIES=["Food","Groceries","Transport","Rent","Bills & Utilities","Shopping","Health","Education","Entertainment","Travel","Other"];
 const INCOME_TYPES=["Refund","Gift","Interest","Bonus","Cashback","Loan Returned","Other"];
@@ -133,17 +133,22 @@ function renderBirthdays(){
 }
 async function scheduleBirthdayNotifications(){
   if(!Capacitor.isNativePlatform())return;
-  if(!(data.birthdays||[]).length){const status=$('#birthdayStatus');if(status)status.textContent='Add a birthday to enable yearly notifications.';return}
+  if(!(data.birthdays||[]).length&&!(data.tasks||[]).some(x=>!x.done&&x.date)&&!(data.warranties||[]).some(x=>x.date)){const status=$('#birthdayStatus');if(status)status.textContent='Add a birthday or a dated task / warranty to enable reminders.';return}
   try{
     let permission=await LocalNotifications.checkPermissions();
     if(permission.display!=='granted')permission=await LocalNotifications.requestPermissions();
     if(permission.display!=='granted'){$('#birthdayStatus').textContent='Notifications are disabled. Allow DAYKIT notifications in Android settings.';return}
     const stored=JSON.parse(localStorage.getItem('daykit-birthday-notification-ids')||'[]');
     if(stored.length)await LocalNotifications.cancel({notifications:stored.map(id=>({id}))});
-    const notifications=(data.birthdays||[]).map((b,i)=>{const next=birthdayNextDate(b);if(!next)return null;let numeric=0;for(const ch of String(b.id))numeric=(numeric*31+ch.charCodeAt(0))%2000000000;return {id:Math.max(1,numeric),title:'🎂 Birthday reminder',body:'Today is '+b.name+"'s birthday!",schedule:{at:next,every:'year',count:20},extra:{birthdayId:b.id}}}).filter(Boolean);
+    const makeId=(prefix,value)=>{let n=prefix;for(const ch of String(value))n=(n*31+ch.charCodeAt(0))%2000000000;return Math.max(1,n)};
+    const notifications=[];
+    for(const b of data.birthdays||[]){const next=birthdayNextDate(b);if(next)notifications.push({id:makeId(11,b.id),title:'🎂 Birthday reminder',body:'Today is '+b.name+"'s birthday!",schedule:{at:next,every:'year',count:20},extra:{birthdayId:b.id}})}
+    const now=new Date();
+    for(const t of data.tasks||[]){if(t.done||!t.date)continue;const at=dateFromString(t.date);at.setHours(9,0,0,0);if(at>now)notifications.push({id:makeId(22,t.id),title:'DAYKIT task reminder',body:'Task due today: '+t.title,schedule:{at},extra:{taskId:t.id}})}
+    for(const w of data.warranties||[]){if(!w.date)continue;const at=dateFromString(w.date);at.setHours(9,0,0,0);if(at>now)notifications.push({id:makeId(33,w.id),title:'DAYKIT warranty reminder',body:'Warranty expires today: '+w.title,schedule:{at},extra:{warrantyId:w.id}})}
     if(notifications.length)await LocalNotifications.schedule({notifications});
     localStorage.setItem('daykit-birthday-notification-ids',JSON.stringify(notifications.map(n=>n.id)));
-    const status=$('#birthdayStatus');if(status)status.textContent=notifications.length?notifications.length+' annual birthday reminder(s) scheduled for 9:00 AM.':'No birthday reminders to schedule.';
+    const status=$('#birthdayStatus');if(status)status.textContent=notifications.length?notifications.length+' birthday, task and warranty reminder(s) scheduled.':'No future reminders to schedule.';
   }catch(err){console.error('Birthday notification scheduling failed',err);const status=$('#birthdayStatus');if(status)status.textContent='Could not schedule reminders: '+(err.message||'Check notification permissions.')}
 }
 $('#birthdayForm')?.addEventListener('submit',e=>{e.preventDefault();const name=$('#birthdayName').value.trim(),date=$('#birthdayDate').value;if(!name||!date)return;add('birthdays',{name,date});e.target.reset();});
@@ -210,8 +215,8 @@ $('#docFile').onchange=async e=>{
   catch(err){alert('Could not read this file: '+err.message)}
   e.target.value='';
 };
-document.addEventListener('click',e=>{let b=e.target.closest('[data-del]');if(b&&confirm('Move this item to Recycle Bin?')){const collection=b.dataset.del;const record=data[collection].find(x=>x.id===b.dataset.id);if(record){data.recycleBin.push({id:id(),collection,record,deletedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});data[collection]=data[collection].filter(x=>x.id!==b.dataset.id);save().then(render).catch(err=>alert('Delete failed: '+err.message))}}});
-document.addEventListener('change',e=>{if(e.target.dataset.done){let x=data.tasks.find(x=>x.id===e.target.dataset.done);if(x){x.done=e.target.checked;x.updatedAt=new Date().toISOString()}save().then(render).catch(err=>alert('Update failed: '+err.message))}});
+document.addEventListener('click',e=>{let b=e.target.closest('[data-del]');if(b&&confirm('Move this item to Recycle Bin?')){const collection=b.dataset.del;const record=data[collection].find(x=>x.id===b.dataset.id);if(record){data.recycleBin.push({id:id(),collection,record,deletedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});data[collection]=data[collection].filter(x=>x.id!==b.dataset.id);save().then(render).then(scheduleBirthdayNotifications).catch(err=>alert('Delete failed: '+err.message))}}});
+document.addEventListener('change',e=>{if(e.target.dataset.done){let x=data.tasks.find(x=>x.id===e.target.dataset.done);if(x){x.done=e.target.checked;x.updatedAt=new Date().toISOString()}save().then(render).then(scheduleBirthdayNotifications).catch(err=>alert('Update failed: '+err.message))}});
 $('#splitBtn').onclick=()=>{let a=Number($('#bill').value),p=Number($('#people').value);$('#splitResult').textContent=a>0&&p>0?'Each person pays '+money(a/p):'Enter a valid bill and number of people.'};
 $('#unitBtn').onclick=()=>$('#unitResult').textContent=Number($('#km').value)>=0?(Number($('#km').value)*.621371).toFixed(2)+' miles':'Enter kilometres';
 $('#qrBtn').onclick=()=>{let t=$('#qrText').value.trim();if(!t)return;$('#qrResult').textContent='Offline QR generation will be added in a later release.'};
