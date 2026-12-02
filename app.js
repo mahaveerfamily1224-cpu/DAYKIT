@@ -37,7 +37,7 @@ let saveQueue=Promise.resolve();
 const translations={
 en:{tag:'Your everyday life, organized.',welcome:'WELCOME BACK',dashboard:'Your dashboard',offline:'Works offline',tasks:'Pending tasks',spend:"This month's spend",docs:'Saved documents',home:'Home',documents:'Documents',expenses:'Expenses',planner:'Planner',warranty:'Warranty',tools:'Tools',backup:'Backup',quick:'Quick actions',adddoc:'Add document',addexpense:'Add expense',addtask:'Add task',addwarranty:'Add warranty',recent:'Recent activity',nothing:'Nothing here yet. Add your first item.',privacy:'Your information stays on this device. Export a backup regularly.',upload:'Add file',docHint:'Files are saved on this device.',saveExpense:'Save expense',addTaskBtn:'Add task',saveWarranty:'Save warranty',currency:'Currency split',calculate:'Calculate',qr:'QR generator',makeQR:'Create QR',unit:'Unit converter',convert:'Convert to miles',backupHint:'Export your DAYKIT records and saved documents to a backup file. Keep it somewhere safe.',export:'Export backup',import:'Restore backup',restoreWarning:'Restoring replaces the current DAYKIT data on this device.'},
 ta:{tag:'உங்கள் அன்றாட வாழ்க்கை, ஒரே இடத்தில்.',welcome:'மீண்டும் வரவேற்கிறோம்',dashboard:'உங்கள் முகப்பு',offline:'இணையமின்றி இயங்கும்',tasks:'நிலுவைப் பணிகள்',spend:'இந்த மாதச் செலவு',docs:'சேமித்த ஆவணங்கள்',home:'முகப்பு',documents:'ஆவணங்கள்',expenses:'செலவுகள்',planner:'திட்டமிடல்',warranty:'உத்தரவாதம்',tools:'கருவிகள்',backup:'காப்புப்பிரதி',quick:'விரைவு செயல்கள்',adddoc:'ஆவணம் சேர்க்க',addexpense:'செலவு சேர்க்க',addtask:'பணி சேர்க்க',addwarranty:'உத்தரவாதம் சேர்க்க',recent:'சமீபத்திய செயல்கள்',nothing:'இன்னும் எதுவும் இல்லை. முதல் பதிவைச் சேர்க்கவும்.',privacy:'உங்கள் தகவல்கள் இந்தச் சாதனத்திலேயே இருக்கும். காப்புப்பிரதி எடுக்கவும்.',upload:'கோப்பு சேர்க்க',docHint:'கோப்புகள் இந்தச் சாதனத்தில் சேமிக்கப்படும்.',saveExpense:'செலவைச் சேமி',addTaskBtn:'பணியைச் சேர்',saveWarranty:'சேமி',currency:'செலவு பிரிப்பு',calculate:'கணக்கிடு',qr:'QR உருவாக்கி',makeQR:'QR உருவாக்கு',unit:'அலகு மாற்றி',convert:'மைல்களாக மாற்று',backupHint:'உங்கள் பதிவுகள் மற்றும் ஆவணங்களை காப்புப்பிரதியாக ஏற்றுமதி செய்யவும்.',export:'காப்புப்பிரதி ஏற்றுமதி',import:'காப்புப்பிரதியை மீட்டமை',restoreWarning:'மீட்டமைத்தால் தற்போதைய DAYKIT தகவல்கள் மாற்றப்படும்.'}};
-let lang='en';
+let lang=localStorage.getItem('daykit-language')||'en';
 
 function openDB(){return new Promise((res,rej)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function save(){
@@ -235,11 +235,13 @@ $('#autoDriveSync')?.addEventListener('change',e=>{localStorage.setItem('daykit-
 function setBackupStatus(message){const el=$('#backupStatus');if(el)el.textContent=message}
 
 $('#tabs').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)showPage(b.dataset.page)});
-$('[data-go]').forEach(b=>b.onclick=()=>{
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-go]');
+  if(!b)return;
   showPage(b.dataset.go);
   if(b.dataset.premiumView&&window.DAYKITswitchPremiumView)window.DAYKITswitchPremiumView(b.dataset.premiumView);
   const focus=b.dataset.focus;
-  if(focus)setTimeout(()=>{const el=document.getElementById(focus);if(el&&el.type!=='file')el.focus();else if(el?.type==='file')el.click()},180);
+  if(focus)setTimeout(()=>{const el=document.getElementById(focus);if(el&&el.type!=='file')el.focus();else if(el?.type==='file')el.click()},220);
   const quick=$('#quickAdd');if(quick)quick.open=false;
 });
 $('#expenseDate').value=dateNow();if($('#salaryDate'))$('#salaryDate').value=dateNow();if($('#moneyExpenseDate'))$('#moneyExpenseDate').value=dateNow();if($('#moneyIncomeDate'))$('#moneyIncomeDate').value=dateNow();$('#taskDate').value=dateNow();$('#warrantyDate').value=dateNow();
@@ -317,16 +319,28 @@ async function getDriveAccessToken() {
   if (!Capacitor.isNativePlatform()) {
     throw new Error('Google Drive backup is currently available in the Android app only.');
   }
-  if (!driveInitialized) {
-    await GoogleSignIn.initialize({ clientId: GOOGLE_WEB_CLIENT_ID, scopes: [DRIVE_SCOPE] });
+  try {
+    if (!window.DAYKITGoogleInitPromise) {
+      window.DAYKITGoogleInitPromise = GoogleSignIn.initialize({ clientId: GOOGLE_WEB_CLIENT_ID, scopes: [DRIVE_SCOPE] })
+        .catch(error => { window.DAYKITGoogleInitPromise = null; throw error; });
+    }
+    await window.DAYKITGoogleInitPromise;
     driveInitialized = true;
+  } catch (error) {
+    throw new Error('Google setup failed: ' + (error?.message || String(error)));
   }
-  const result = await GoogleSignIn.signIn();
+  let result;
+  try {
+    result = await GoogleSignIn.signIn();
+  } catch (error) {
+    throw new Error('Google account selection failed: ' + (error?.message || String(error)));
+  }
   if (!result || !result.accessToken) {
-    throw new Error('Google did not return Drive access. Please try connecting again.');
+    throw new Error('Google did not return a Drive access token. Check the Android OAuth client and try again.');
   }
   if (result.email) localStorage.setItem('daykit-drive-email', result.email);
   sessionDriveToken = result.accessToken;
+  window.DAYKITDriveAccessToken = sessionDriveToken;
   if(localStorage.getItem('daykit-auto-sync')==='1')setTimeout(()=>syncDrive({silent:true}),300);
   updateDriveAccount();
   updateWelcomeAccount();
@@ -468,7 +482,14 @@ $('#themeBtn').onclick=()=>{
 };
 $('#globalSearchBtn')?.addEventListener('click',()=>{showPage('finance');setTimeout(()=>$('#universalSearch')?.focus(),180)});
 
-$('#langBtn').onclick=()=>{lang=lang==='en'?'ta':'en';document.documentElement.lang=lang;$$('[data-i18n]').forEach(el=>{let k=el.dataset.i18n;if(translations[lang][k])el.textContent=translations[lang][k]});$('#langBtn').textContent=lang==='en'?'தமிழ்':'English';render()};
+function applyLanguage(){
+  document.documentElement.lang=lang;
+  $$('[data-i18n]').forEach(el=>{const key=el.dataset.i18n;if(translations[lang][key])el.textContent=translations[lang][key]});
+  const button=$('#langBtn');if(button)button.textContent=lang==='en'?'தமிழ்':'English';
+  render();
+}
+applyLanguage();
+$('#langBtn').onclick=()=>{lang=lang==='en'?'ta':'en';localStorage.setItem('daykit-language',lang);applyLanguage()};
 
 (async()=>{
   updateDriveAccount();
