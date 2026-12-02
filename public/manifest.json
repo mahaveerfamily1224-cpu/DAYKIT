@@ -8,10 +8,10 @@
   "description": "Your everyday life, organized offline",
   "icons": [
     {
-      "src": "/icons/daykit-icon-512.png",
+      "src": "./icons/daykit-icon.svg",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
