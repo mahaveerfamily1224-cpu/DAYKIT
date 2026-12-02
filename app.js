@@ -309,6 +309,7 @@ $('#langBtn').onclick=()=>{lang=lang==='en'?'ta':'en';document.documentElement.l
 
 (async()=>{
   updateDriveAccount();
+  updateWelcomeAccount();
   try{db=await openDB();await load();render()}
   catch(e){console.error(e);alert('Local database is unavailable. Please check device storage permissions and try again.')}
 })();
