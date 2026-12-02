@@ -179,7 +179,7 @@ $('#importFile').onchange=async e=>{
   finally{e.target.value=''}
 };
 
-const GOOGLE_WEB_CLIENT_ID = '76599550996-67ra78ov7fq07so8bn7us9ua36049hgv.apps.googleusercontent.com';
+const GOOGLE_WEB_CLIENT_ID = '76599550996-libksquv27ljaseu2h6ur11j92m53srf.apps.googleusercontent.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const DRIVE_BACKUP_NAME = 'DAYKIT-backup.json';
 let driveInitialized = false;
