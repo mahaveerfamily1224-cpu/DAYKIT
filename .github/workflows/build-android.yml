@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - daykit-v1.1
+      - daykit-2.0
 
 permissions:
   contents: read
