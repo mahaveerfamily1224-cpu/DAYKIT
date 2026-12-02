@@ -20,3 +20,19 @@
 .money-entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 #page-money>.toolcard{margin-top:12px}
 @media(max-width:620px){.money-entry-grid{grid-template-columns:1fr}.money-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.money-metrics b{font-size:14px}.money-field{grid-column:1/-1}}
+
+/* DAYKIT V2.1 birthdays, sync, recycle bin and app lock */
+.birthday-pulse{margin:12px 0 18px}
+.sync-toggle{display:flex;align-items:flex-start;gap:10px;margin:12px 0;color:var(--text);font-size:13px;line-height:1.5}
+.sync-toggle input{width:18px;height:18px;accent-color:var(--accent);flex:0 0 auto;margin-top:1px}
+#page-birthdays .form{margin:12px 0}
+#birthdayStatus{margin:12px 2px}
+#recycleBinList .item>div:last-child{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+#lockScreen{z-index:1200}
+#lockScreen .form{grid-template-columns:1fr;background:transparent;border:0;padding:0;margin-top:20px}
+#lockScreen .form input{padding:14px;background:#fff;color:#202238}
+#lockScreen .form button{grid-column:auto}
+#lockError{color:#ffd2d2}
+#pinSetupForm{margin:10px 0}
+#pinSetupForm button{grid-column:1/-1}
+#lockNowBtn{margin-top:10px}
