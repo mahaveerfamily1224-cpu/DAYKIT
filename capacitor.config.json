@@ -1,5 +1,15 @@
 {
   "appId": "com.daykit.app",
   "appName": "DAYKIT",
-  "webDir": "dist"
+  "webDir": "dist",
+  "plugins": {
+    "BackgroundRunner": {
+      "label": "com.daykit.app.backup",
+      "src": "runners/drive-backup.js",
+      "event": "daykitBackupTick",
+      "repeat": true,
+      "interval": 15,
+      "autoStart": true
+    }
+  }
 }
