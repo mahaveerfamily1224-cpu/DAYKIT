@@ -7,7 +7,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const DB='daykit-v1', STORE='records';
-let data={docs:[],expenses:[],tasks:[],warranties:[],salaryCycles:[],income:[],birthdays:[],recycleBin:[]}, db;
+let data={docs:[],expenses:[],tasks:[],warranties:[],salaryCycles:[],income:[],birthdays:[],events:[],recycleBin:[]}, db;
 let saveQueue=Promise.resolve();
 const translations={
 en:{tag:'Your everyday life, organized.',welcome:'WELCOME BACK',dashboard:'Your dashboard',offline:'Works offline',tasks:'Pending tasks',spend:"This month's spend",docs:'Saved documents',home:'Home',documents:'Documents',expenses:'Expenses',planner:'Planner',warranty:'Warranty',tools:'Tools',backup:'Backup',quick:'Quick actions',adddoc:'Add document',addexpense:'Add expense',addtask:'Add task',addwarranty:'Add warranty',recent:'Recent activity',nothing:'Nothing here yet. Add your first item.',privacy:'Your information stays on this device. Export a backup regularly.',upload:'Add file',docHint:'Files are saved on this device.',saveExpense:'Save expense',addTaskBtn:'Add task',saveWarranty:'Save warranty',currency:'Currency split',calculate:'Calculate',qr:'QR generator',makeQR:'Create QR',unit:'Unit converter',convert:'Convert to miles',backupHint:'Export your DAYKIT records and saved documents to a backup file. Keep it somewhere safe.',export:'Export backup',import:'Restore backup',restoreWarning:'Restoring replaces the current DAYKIT data on this device.'},
@@ -222,6 +222,7 @@ $('#today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',
 $('#expenseForm').onsubmit=e=>{e.preventDefault();add('expenses',{title:$('#expenseTitle').value,amount:Number($('#expenseAmount').value),category:$('#expenseCategory').value,date:$('#expenseDate').value});e.target.reset();$('#expenseDate').value=dateNow()};
 $('#taskForm').onsubmit=e=>{e.preventDefault();add('tasks',{title:$('#taskTitle').value,date:$('#taskDate').value,done:false});e.target.reset();$('#taskDate').value=dateNow()};
 $('#warrantyForm').onsubmit=e=>{e.preventDefault();add('warranties',{title:$('#warrantyTitle').value,date:$('#warrantyDate').value,notes:$('#warrantyNotes').value});e.target.reset();$('#warrantyDate').value=dateNow()};
+$('#eventForm')?.addEventListener('submit',e=>{e.preventDefault();const title=$('#eventTitle').value.trim(),date=$('#eventDate').value;if(!title||!date)return;add('events',{title,date,time:$('#eventTime').value,type:$('#eventType').value});e.target.reset();$('#eventDate').value=dateNow()});
 $('#docFile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   if(f.size>15*1024*1024){alert('Please choose a file smaller than 15 MB.');e.target.value='';return}
@@ -238,9 +239,9 @@ $('#qrBtn').onclick=()=>{let t=$('#qrText').value.trim();if(!t)return;$('#qrResu
 function validateBackup(obj){
   if(!obj||obj.app!=='DAYKIT'||!obj.data||typeof obj.data!=='object')throw new Error('This is not a valid DAYKIT backup.');
   for(const key of ['docs','expenses','tasks','warranties'])if(!Array.isArray(obj.data[key]))throw new Error('Backup is missing '+key+'.');
-  for(const key of ['salaryCycles','income','birthdays','recycleBin'])if(obj.data[key]!==undefined&&!Array.isArray(obj.data[key]))throw new Error('Backup contains invalid '+key+'.');
+  for(const key of ['salaryCycles','income','birthdays','events','recycleBin'])if(obj.data[key]!==undefined&&!Array.isArray(obj.data[key]))throw new Error('Backup contains invalid '+key+'.');
   for(const doc of obj.data.docs)if(!doc||typeof doc!=='object'||typeof doc.name!=='string')throw new Error('Backup contains an invalid document record.');
-  return {docs:obj.data.docs,expenses:obj.data.expenses,tasks:obj.data.tasks,warranties:obj.data.warranties,salaryCycles:obj.data.salaryCycles||[],income:obj.data.income||[],birthdays:obj.data.birthdays||[],recycleBin:obj.data.recycleBin||[]};
+  return {docs:obj.data.docs,expenses:obj.data.expenses,tasks:obj.data.tasks,warranties:obj.data.warranties,salaryCycles:obj.data.salaryCycles||[],income:obj.data.income||[],birthdays:obj.data.birthdays||[],events:obj.data.events||[],recycleBin:obj.data.recycleBin||[]};
 }
 $('#exportBtn').onclick=async()=>{
   const btn=$('#exportBtn');btn.disabled=true;setBackupStatus('Preparing backup…');
