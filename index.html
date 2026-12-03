@@ -27,24 +27,24 @@
 </nav>
 <section id="page-home" class="page active">
 <section class="life-inbox-hero">
-  <div class="life-inbox-copy"><p class="eyebrow">LIFE INBOX · DAYKIT 3.0</p><h2>Your life, in one place.</h2><p>Capture it once. Find it whenever you need it.</p></div>
+  <div class="life-inbox-copy"><p class="eyebrow" data-i18n="lifeInboxLabel">LIFE INBOX · DAYKIT 3.0</p><h2 data-i18n="lifeInboxTitle">Your life, in one place.</h2><p data-i18n="lifeInboxSub">Capture it once. Find it whenever you need it.</p></div>
   <div class="life-inbox-mark" aria-hidden="true">✦</div>
 </section>
 <section class="smart-capture toolcard" aria-labelledby="smartCaptureTitle">
-  <div class="smart-capture-heading"><div><p class="eyebrow">OFFLINE SMART CAPTURE</p><h2 id="smartCaptureTitle">What’s on your mind?</h2></div><span class="capture-spark">✧</span></div>
+  <div class="smart-capture-heading"><div><p class="eyebrow" data-i18n="captureLabel">OFFLINE SMART CAPTURE</p><h2 id="smartCaptureTitle" data-i18n="captureTitle">What’s on your mind?</h2></div><span class="capture-spark">✧</span></div>
   <form id="smartCaptureForm" class="smart-capture-form">
-    <input id="smartCaptureInput" type="text" maxlength="180" autocomplete="off" placeholder="Try: EB bill ₹1200 Dec 15" aria-label="Describe an expense, task, bill or event" required>
-    <button class="primary" type="submit">＋ Add</button>
+    <input id="smartCaptureInput" type="text" maxlength="180" autocomplete="off" placeholder="Try: EB bill ₹1200 Dec 15" data-i18n-placeholder="capturePlaceholder" aria-label="Describe an expense, task, bill or event" required>
+    <button class="primary" type="submit">＋ <span data-i18n="captureAdd">Add</span></button>
   </form>
-  <p class="capture-hint">Examples: “Lunch ₹180” · “Pay credit card bill tomorrow” · “Team meeting Friday”</p>
-  <p id="smartCaptureStatus" class="capture-status" role="status" aria-live="polite">Works on your device — no server or AI subscription needed.</p>
+  <p class="capture-hint" data-i18n="captureHint">Examples: “Lunch ₹180” · “Pay credit card bill tomorrow” · “Team meeting Friday”</p>
+  <p id="smartCaptureStatus" class="capture-status" role="status" aria-live="polite" data-i18n="captureStatus">Works on your device — no server or AI subscription needed.</p>
 </section>
 <section class="home-overview">
-  <div class="section-head"><h2>Today at a glance</h2><span class="overview-date" id="homeOverviewDate"></span></div>
+  <div class="section-head"><h2 data-i18n="todayGlance">Today at a glance</h2><span class="overview-date" id="homeOverviewDate"></span></div>
   <div class="home-overview-grid">
-    <article class="overview-card"><span>Open tasks</span><strong id="homeOpenTasks">0</strong><small>To do</small></article>
-    <article class="overview-card"><span>Upcoming</span><strong id="homeUpcoming">0</strong><small>Next 7 days</small></article>
-    <article class="overview-card"><span>Expiring</span><strong id="homeExpiring">0</strong><small>Next 30 days</small></article>
+    <article class="overview-card"><span data-i18n="openTasks">Open tasks</span><strong id="homeOpenTasks">0</strong><small data-i18n="toDo">To do</small></article>
+    <article class="overview-card"><span data-i18n="upcoming">Upcoming</span><strong id="homeUpcoming">0</strong><small data-i18n="next7">Next 7 days</small></article>
+    <article class="overview-card"><span data-i18n="expiring">Expiring</span><strong id="homeExpiring">0</strong><small data-i18n="next30">Next 30 days</small></article>
   </div>
   <div id="homeAgenda" class="home-agenda"></div>
 </section>
