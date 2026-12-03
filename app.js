@@ -5,7 +5,16 @@ import { Share } from '@capacitor/share';
 import { GoogleSignIn } from '@capawesome/capacitor-google-sign-in';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
+
+// Remember that this device has completed the initial Google sign-in.
+// Drive API access tokens remain in memory only and are refreshed when Drive is used.
+const rememberedLogin = localStorage.getItem('daykit-authenticated') === '1' || Boolean(localStorage.getItem('daykit-drive-email'));
+if (rememberedLogin) {
+  localStorage.setItem('daykit-authenticated', '1');
+  document.getElementById('welcomeScreen')?.classList.add('hidden');
+  document.body.classList.add('daykit-authenticated');
+}
 
 // DAYKIT_WELCOME_HANDLERS_V2: bind first-run actions before other app setup.
 const welcomeGoogleButton = document.getElementById('googleStartBtn');
@@ -56,7 +65,7 @@ function showPage(p){
   const plannerRoutes=['calendar','birthdays'];
   const target=viewMap[p]?'premium':plannerRoutes.includes(p)?'planner':p;
   $$('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+target));
-  const activeTab=p==='premium'?'finance':target==='premium'?'finance':target;
+  const activeTab=p==='tools'?'more':p==='premium'?'finance':target==='premium'?'finance':target;
   $$('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===activeTab));
   if(target==='premium'&&window.DAYKITswitchPremiumView)window.DAYKITswitchPremiumView(viewMap[p]||'finance');
   if(['finance','expenses','money','bills','reports','premium','calendar','birthdays'].includes(p))window.scrollTo({top:0,behavior:'smooth'});
@@ -310,7 +319,9 @@ $('#tabs').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-go]');
   if(!b)return;
-  showPage(b.dataset.go);
+  const destination = b.dataset.go === 'backup' ? 'tools' : b.dataset.go;
+  showPage(destination);
+  if (b.dataset.go === 'backup') setTimeout(() => document.getElementById('page-backup')?.scrollIntoView({behavior:'smooth',block:'start'}), 120);
   if(b.dataset.premiumView&&window.DAYKITswitchPremiumView)window.DAYKITswitchPremiumView(b.dataset.premiumView);
   const focus=b.dataset.focus;
   if(focus)setTimeout(()=>{const el=document.getElementById(focus);if(el&&el.type!=='file')el.focus();else if(el?.type==='file')el.click()},220);
@@ -427,6 +438,7 @@ function updateWelcomeAccount() {
 function closeWelcome() {
   const screen = $('#welcomeScreen');
   if (screen) screen.classList.add('hidden');
+  localStorage.setItem('daykit-authenticated', '1');
   document.body.classList.add('daykit-authenticated');
 }
 function updateDriveAccount() {
