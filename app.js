@@ -75,6 +75,7 @@ function render(){
   let recent=[...data.expenses.map(x=>({label:'Expense: '+x.title,date:x.date})),...data.tasks.map(x=>({label:'Task: '+x.title,date:x.date})),...data.warranties.map(x=>({label:'Warranty: '+x.title,date:x.date})),...data.events.map(x=>({label:'Event: '+x.title,date:x.date}))].slice(-5).reverse();
   $('#recentList').className='list'+(recent.length?'':' empty');
   $('#recentList').innerHTML=recent.length?recent.map(x=>`<div class="item"><div>${esc(x.label)}<small>${esc(x.date||'')}</small></div></div>`).join(''):translations[lang].nothing;
+  renderHomeOverview();
   renderInsights();
   renderMoney();
   renderBirthdays();
@@ -114,6 +115,78 @@ function renderInsights(){
 $('#monthlyBudget')?.addEventListener('change',e=>{localStorage.setItem('daykit-monthly-budget',String(Math.max(0,Number(e.target.value)||0)));renderInsights()});
 
 function add(arr,obj){data[arr].push({id:id(),updatedAt:new Date().toISOString(),...obj});save().then(render).then(()=>{if(['birthdays','tasks','warranties'].includes(arr))scheduleBirthdayNotifications()}).catch(e=>alert('Could not save record: '+e.message))}
+
+function captureLocalDate(value){
+  const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const text=String(value||"").toLowerCase();
+  if(/\bday after tomorrow\b/.test(text)){today.setDate(today.getDate()+2);return iso(today)}
+  if(/\btomorrow\b/.test(text)){today.setDate(today.getDate()+1);return iso(today)}
+  if(/\btoday\b/.test(text))return iso(today);
+  const weekdays=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+  const weekdayMatch=text.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/);
+  if(weekdayMatch){const target=weekdays.indexOf(weekdayMatch[1]);let delta=(target-today.getDay()+7)%7;if(delta===0)delta=7;today.setDate(today.getDate()+delta);return iso(today)}
+  const months=["january","february","march","april","may","june","july","august","september","october","november","december"];
+  const monthPattern="jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+  let m=text.match(new RegExp("\\b("+monthPattern+")\\s+(\\d{1,2})(?:,?\\s+(\\d{4}))?\\b"));
+  if(!m)m=text.match(new RegExp("\\b(\\d{1,2})\\s+("+monthPattern+")(?:\\s+(\\d{4}))?\\b"));
+  if(m){
+    const monthName=/^\\d/.test(m[1])?m[2]:m[1];const day=Number(/^\\d/.test(m[1])?m[1]:m[2]);
+    const key=monthName.slice(0,3);const month=months.findIndex(x=>x.slice(0,3)===key);
+    if(month>=0&&day>=1&&day<=31){let year=Number(m[3]||m[4]||now.getFullYear());let d=new Date(year,month,day);if(!m[3]&&!m[4]&&d<today)d=new Date(year+1,month,day);if(d.getMonth()===month&&d.getDate()===day)return iso(d)}
+  }
+  return "";
+}
+function parseSmartCapture(raw){
+  const text=String(raw||"").trim();if(!text)return null;
+  const date=captureLocalDate(text)||dateNow();
+  const amountMatch=text.match(/₹\s*([\d,]+(?:\.\d{1,2})?)|\b(?:rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/i);
+  const amount=amountMatch?Number((amountMatch[1]||amountMatch[2]).replace(/,/g,"")):0;
+  const lower=text.toLowerCase();
+  const clean=text.replace(/₹\s*[\d,]+(?:\.\d{1,2})?|\b(?:rs\.?|inr)\s*[\d,]+(?:\.\d{1,2})?/ig,"").replace(/\b(today|tomorrow|day after tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2})\b/ig,"").replace(/[·,.-]+$/,"").trim()||text;
+  if(/\b(eb|electricity|water|gas|credit card|emi|bill|recharge|rent due)\b/.test(lower)){
+    return {type:"bill",collection:"tasks",record:{title:"Pay "+clean+(amount?" · "+money(amount):""),date,done:false,captureType:"bill",amount:amount||undefined},date,label:"Bill reminder"};
+  }
+  if(/\b(warranty|warranty expires|expiry|expires)\b/.test(lower)){
+    return {type:"warranty",collection:"warranties",record:{title:clean.replace(/\b(warranty|expires|expiry)\b/ig,"").trim()||clean,date,notes:"Added with Smart Capture"},date,label:"Warranty reminder"};
+  }
+  if(/\b(meeting|appointment|birthday|interview|event|call with)\b/.test(lower)){
+    return {type:"event",collection:"events",record:{title:clean,date,time:"",type:"personal"},date,label:"Calendar event"};
+  }
+  if(amountMatch||/\b(expense|spent|paid|lunch|breakfast|dinner|fuel|groceries|shopping)\b/.test(lower)){
+    let category="Other";
+    if(/food|lunch|breakfast|dinner|coffee|restaurant/.test(lower))category="Food";
+    else if(/fuel|petrol|bus|train|taxi|travel/.test(lower))category="Travel";
+    else if(/grocery|groceries/.test(lower))category="Groceries";
+    else if(/shopping|bought/.test(lower))category="Shopping";
+    else if(/medicine|doctor|hospital|health/.test(lower))category="Health";
+    else if(/bill|electricity|water|gas/.test(lower))category="Bills & Utilities";
+    return {type:"expense",collection:"expenses",record:{title:clean,amount:amount||0,category,date},date,label:"Expense"};
+  }
+  return {type:"task",collection:"tasks",record:{title:clean,date,done:false,captureType:"task"},date,label:"Task"};
+}
+function renderHomeOverview(){
+  const today=dateNow();const end=new Date();end.setDate(end.getDate()+7);const weekEnd=end.getFullYear()+"-"+String(end.getMonth()+1).padStart(2,"0")+"-"+String(end.getDate()).padStart(2,"0");
+  const soon=new Date();soon.setDate(soon.getDate()+30);const monthEnd=soon.getFullYear()+"-"+String(soon.getMonth()+1).padStart(2,"0")+"-"+String(soon.getDate()).padStart(2,"0");
+  const open=(data.tasks||[]).filter(x=>!x.done);
+  const upcomingTasks=open.filter(x=>x.date&&x.date>=today&&x.date<=weekEnd);
+  const upcomingEvents=(data.events||[]).filter(x=>x.date&&x.date>=today&&x.date<=weekEnd);
+  const expiring=(data.warranties||[]).filter(x=>x.date&&x.date>=today&&x.date<=monthEnd);
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value)};
+  set("homeOverviewDate",new Date().toLocaleDateString(undefined,{day:"numeric",month:"short"}));
+  set("homeOpenTasks",open.length);set("homeUpcoming",upcomingTasks.length+upcomingEvents.length);set("homeExpiring",expiring.length);
+  const agenda=document.getElementById("homeAgenda");if(!agenda)return;
+  const items=[...upcomingTasks.map(x=>({title:x.title,date:x.date,kind:x.captureType==="bill"?"Bill":"Task"})),...upcomingEvents.map(x=>({title:x.title,date:x.date,kind:"Event"})),...expiring.map(x=>({title:x.title,date:x.date,kind:"Warranty"}))].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
+  agenda.innerHTML=items.map(x=>'<div class="agenda-line"><span>'+esc(x.kind)+': '+esc(x.title)+'</span><small>'+esc(x.date)+'</small></div>').join("");
+}
+document.getElementById("smartCaptureForm")?.addEventListener("submit",e=>{
+  e.preventDefault();const input=document.getElementById("smartCaptureInput");const status=document.getElementById("smartCaptureStatus");const parsed=parseSmartCapture(input?.value||"");
+  if(!parsed){if(status)status.textContent="Type something to save.";return}
+  add(parsed.collection,parsed.record);
+  if(status){status.className="capture-status is-success";status.textContent="Saved offline as "+parsed.label+" · "+parsed.date+"."}
+  if(input)input.value="";
+});
+
 
 const EXPENSE_CATEGORIES=["Food","Groceries","Transport","Rent","Bills & Utilities","Shopping","Health","Education","Entertainment","Travel","Other"];
 const INCOME_TYPES=["Refund","Gift","Interest","Bonus","Cashback","Loan Returned","Other"];
