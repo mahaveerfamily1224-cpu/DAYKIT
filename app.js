@@ -55,25 +55,27 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function money(n){return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n||0)}
 function dateNow(){return new Date().toISOString().slice(0,10)}
 function showPage(p){
-  const target=(p==='finance'||p==='vault'||p==='bills')?'premium':p;
-  $$('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+target));
-  const activeTab=p==='bills'?'finance':p==='premium'?'more':p;
-  $$('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===activeTab));
-  if(['finance','vault','bills','premium'].includes(p)&&window.DAYKITswitchPremiumView){window.DAYKITswitchPremiumView(p==='premium'?'finance':p)}
-  if(['finance','vault','bills','premium'].includes(p))window.scrollTo({top:0,behavior:'smooth'});
-  if(p==='calendar')window.DAYKITrenderCalendar?.();
+  const viewMap={finance:'finance',expenses:'finance',money:'finance',bills:'bills',reports:'reports',premium:'finance'};
+  const plannerRoutes=['calendar','birthdays'];
+  const target=viewMap[p]?'premium':plannerRoutes.includes(p)?'planner':p;
+  $('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+target));
+  const activeTab=p==='premium'?'finance':target==='premium'?'finance':target;
+  $('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===activeTab));
+  if(target==='premium'&&window.DAYKITswitchPremiumView)window.DAYKITswitchPremiumView(viewMap[p]||'finance');
+  if(['finance','expenses','money','bills','reports','premium','calendar','birthdays'].includes(p))window.scrollTo({top:0,behavior:'smooth'});
+  if(plannerRoutes.includes(p)){const section=document.getElementById(p==='calendar'?'page-calendar':'page-birthdays');section?.scrollIntoView({behavior:'smooth',block:'start'});window.DAYKITrenderCalendar?.()}
 }
 function list(sel,arr,fn){let el=$(sel);el.className='list'+(arr.length?'':' empty');el.innerHTML=arr.length?arr.map(fn).join(''):'Nothing saved yet.'}
 function render(){
   $('#taskCount').textContent=data.tasks.filter(x=>!x.done).length;
   let m=new Date().toISOString().slice(0,7);
   $('#spendCount').textContent=money(data.expenses.filter(x=>x.date?.startsWith(m)).reduce((a,x)=>a+Number(x.amount),0));
-  $('#docCount').textContent=data.docs.length;
+  $('#docCount').textContent=data.warranties.length;
   list('#docList',data.docs,x=>`<div class="item"><div><b>${esc(x.name)}</b><small>${esc(x.type)} · ${new Date(x.created).toLocaleDateString()}</small></div><button class="delete" data-del="docs" data-id="${esc(x.id)}">Delete</button></div>`);
   list('#expenseList',data.expenses.slice().reverse(),x=>`<div class="item"><div><b>${esc(x.title)} · ${money(x.amount)}</b><small>${esc(x.category)} · ${esc(x.date)}</small></div><button class="delete" data-del="expenses" data-id="${esc(x.id)}">Delete</button></div>`);
   list('#taskList',data.tasks.slice().reverse(),x=>`<div class="item"><div><label><input type="checkbox" data-done="${esc(x.id)}" ${x.done?'checked':''}> <span style="${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.title)}</span></label><small>${esc(x.date||'No due date')}</small></div><button class="delete" data-del="tasks" data-id="${esc(x.id)}">Delete</button></div>`);
   list('#warrantyList',data.warranties.slice().reverse(),x=>`<div class="item"><div><b>${esc(x.title)}</b><small>Expiry: ${esc(x.date)} · ${esc(x.notes)}</small></div><button class="delete" data-del="warranties" data-id="${esc(x.id)}">Delete</button></div>`);
-  let recent=[...data.expenses.map(x=>({label:'Expense: '+x.title,date:x.date})),...data.tasks.map(x=>({label:'Task: '+x.title,date:x.date})),...data.docs.map(x=>({label:'Document: '+x.name,date:(x.created||'').slice(0,10)}))].slice(-5).reverse();
+  let recent=[...data.expenses.map(x=>({label:'Expense: '+x.title,date:x.date})),...data.tasks.map(x=>({label:'Task: '+x.title,date:x.date})),...data.warranties.map(x=>({label:'Warranty: '+x.title,date:x.date})),...data.events.map(x=>({label:'Event: '+x.title,date:x.date}))].slice(-5).reverse();
   $('#recentList').className='list'+(recent.length?'':' empty');
   $('#recentList').innerHTML=recent.length?recent.map(x=>`<div class="item"><div>${esc(x.label)}<small>${esc(x.date||'')}</small></div></div>`).join(''):translations[lang].nothing;
   renderInsights();
@@ -480,7 +482,7 @@ $('#themeBtn').onclick=()=>{
   themePreference=themePreference==='system'?'light':themePreference==='light'?'dark':'system';
   localStorage.setItem('daykit-theme',themePreference);applyDaykitTheme(themePreference);
 };
-$('#globalSearchBtn')?.addEventListener('click',()=>{showPage('finance');setTimeout(()=>$('#universalSearch')?.focus(),180)});
+$('#globalSearchBtn')?.addEventListener('click',()=>{const panel=$('#globalSearchPanel');if(!panel)return;panel.hidden=!panel.hidden;if(!panel.hidden)setTimeout(()=>$('#universalSearch')?.focus(),80)});
 
 function applyLanguage(){
   document.documentElement.lang=lang;
