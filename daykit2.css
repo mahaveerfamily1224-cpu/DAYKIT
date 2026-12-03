@@ -173,3 +173,39 @@ body:not(.daykit-authenticated)>main{visibility:hidden;pointer-events:none}
  .topbar .actions{gap:5px}
  .topbar .ghost{padding:8px 9px;min-width:38px}
 }
+
+
+/* DAYKIT 3.0 — LIFE INBOX home */
+.life-inbox-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:8px 0 16px;padding:22px 24px;border:1px solid color-mix(in srgb,var(--dk-accent) 22%,var(--dk-line));border-radius:24px;background:radial-gradient(circle at 92% 12%,color-mix(in srgb,var(--dk-accent-2) 26%,transparent),transparent 38%),linear-gradient(125deg,var(--dk-surface),var(--dk-surface-2));box-shadow:var(--dk-shadow)}
+.life-inbox-copy .eyebrow{margin:0 0 8px;color:var(--dk-accent);font-weight:850;letter-spacing:.12em;font-size:10px}
+.life-inbox-copy h2{margin:0;font-size:clamp(23px,4vw,32px);letter-spacing:-1px}
+.life-inbox-copy p:last-child{margin:7px 0 0;color:var(--dk-muted);font-size:13px}
+.life-inbox-mark{display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border-radius:19px;background:var(--dk-accent);color:white;font-size:27px;box-shadow:0 10px 25px color-mix(in srgb,var(--dk-accent) 25%,transparent)}
+.smart-capture{padding:19px;margin:0 0 20px;border:1px solid color-mix(in srgb,var(--dk-accent) 28%,var(--dk-line));background:var(--dk-surface);box-shadow:var(--dk-shadow)}
+.smart-capture-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.smart-capture-heading .eyebrow{margin:0 0 5px;color:var(--dk-accent);font-size:10px;font-weight:850;letter-spacing:.11em}
+.smart-capture-heading h2{margin:0;font-size:19px}
+.capture-spark{color:var(--dk-accent);font-size:25px}
+.smart-capture-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin-top:15px}
+.smart-capture-form input{min-width:0;width:100%;padding:14px 15px;border:1px solid var(--dk-line);border-radius:13px;background:var(--dk-bg);color:var(--dk-text);outline:none}
+.smart-capture-form input:focus{border-color:var(--dk-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--dk-accent) 14%,transparent)}
+.smart-capture-form .primary{min-width:86px}
+.capture-hint,.capture-status{margin:10px 0 0;color:var(--dk-muted);font-size:11px;line-height:1.5}
+.capture-status{padding:9px 11px;border-radius:10px;background:var(--dk-bg)}
+.capture-status.is-success{color:var(--dk-good);background:color-mix(in srgb,var(--dk-good) 9%,var(--dk-bg))}
+.capture-status.is-error{color:var(--dk-warn);background:color-mix(in srgb,var(--dk-warn) 10%,var(--dk-bg))}
+.home-overview{margin:0 0 22px}
+.home-overview>.section-head{margin-bottom:11px}
+.home-overview>.section-head h2{margin:0;font-size:19px}
+.overview-date{color:var(--dk-muted);font-size:11px}
+.home-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.overview-card{display:flex;flex-direction:column;gap:5px;min-width:0;padding:14px;border:1px solid var(--dk-line);border-radius:16px;background:var(--dk-surface);box-shadow:var(--dk-shadow)}
+.overview-card span{color:var(--dk-muted);font-size:11px;font-weight:650}
+.overview-card strong{font-size:25px;line-height:1.1;letter-spacing:-.8px}
+.overview-card small{color:var(--dk-muted);font-size:10px}
+.home-agenda{margin-top:10px;padding:13px 15px;border:1px solid var(--dk-line);border-radius:15px;background:var(--dk-surface)}
+.home-agenda:empty{display:none}
+.home-agenda .agenda-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--dk-line);font-size:12px}
+.home-agenda .agenda-line:last-child{border-bottom:0}
+.home-agenda small{color:var(--dk-muted);white-space:nowrap}
+@media(max-width:480px){.life-inbox-hero{padding:19px}.life-inbox-mark{width:46px;height:46px;flex-basis:46px;border-radius:16px}.smart-capture{padding:15px}.smart-capture-form{grid-template-columns:1fr}.smart-capture-form .primary{width:100%}.overview-card{padding:11px}.overview-card strong{font-size:22px}}
