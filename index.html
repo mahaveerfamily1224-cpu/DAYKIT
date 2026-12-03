@@ -128,7 +128,7 @@
 <section id="page-tools" class="page">
 <h2 data-i18n="tools">Smart tools</h2><div class="toolgrid">
 <div class="toolcard"><h3>₹ <span data-i18n="currency">Currency split</span></h3><input id="bill" type="number" placeholder="Bill total"><input id="people" type="number" min="1" value="2" placeholder="People"><button class="primary" id="splitBtn" data-i18n="calculate">Calculate</button><p id="splitResult" class="result"></p></div>
-<div class="toolcard"><h3>▦ QR <span data-i18n="qr">QR generator</span></h3><input id="qrText" placeholder="Enter text or URL"><button class="primary" id="qrBtn" data-i18n="makeQR">Create QR</button><div id="qrResult" class="result muted">Offline QR generation will be added in a later release.</div></div>
+
 <div class="toolcard"><h3>⇄ <span data-i18n="unit">Unit converter</span></h3><input id="km" type="number" placeholder="Kilometres"><button class="primary" id="unitBtn" data-i18n="convert">Convert to miles</button><p id="unitResult" class="result"></p></div>
 <div class="toolcard"><h3>🔐 App Lock</h3><p class="muted">Protect DAYKIT with a local 4–8 digit PIN.</p><form id="pinSetupForm" class="form"><input id="newPin" type="password" inputmode="numeric" maxlength="8" placeholder="Set 4–8 digit PIN" required><button class="primary">Enable / Update PIN</button></form><button class="primary" id="lockNowBtn">Lock DAYKIT now</button><p id="pinStatus" class="muted" role="status"></p></div>
 </div>
@@ -147,7 +147,7 @@
 <div class="welcome"><div><p class="eyebrow">YOUR WORKSPACE</p><h1>More from DAYKIT</h1><p class="muted">All your tools, records and preferences in one place.</p></div></div>
 <div class="more-grid">
 <button class="more-card" data-go="calendar"><span class="more-icon">▦</span><span><b>Calendar</b><small>Events and due dates</small></span></button>
-<button class="more-card" data-go="docs"><span class="more-icon">▤</span><span><b>Documents</b><small>Files and records</small></span></button>
+
 <button class="more-card" data-go="expenses"><span class="more-icon">₹</span><span><b>Expenses</b><small>Daily spending</small></span></button>
 <button class="more-card" data-go="money"><span class="more-icon">◈</span><span><b>Money Tracker</b><small>Salary and income</small></span></button>
 <button class="more-card" data-go="birthdays"><span class="more-icon">♡</span><span><b>Birthdays</b><small>Important dates</small></span></button>
@@ -155,9 +155,9 @@
 <button class="more-card" data-go="tools"><span class="more-icon">⌘</span><span><b>Tools</b><small>Everyday utilities</small></span></button>
 <button class="more-card" data-go="backup"><span class="more-icon">☁</span><span><b>Backup & Sync</b><small>Protect your data</small></span></button>
 <button class="more-card" data-go="premium" data-premium-view="reports"><span class="more-icon">▥</span><span><b>Reports</b><small>Understand your activity</small></span></button>
-<button class="more-card" data-go="premium" data-premium-view="storage"><span class="more-icon">▦</span><span><b>Storage Manager</b><small>Manage device space</small></span></button>
-<button class="more-card" data-go="premium" data-premium-view="security"><span class="more-icon">♧</span><span><b>Security</b><small>App and Vault protection</small></span></button>
-<button class="more-card" data-go="premium" data-premium-view="settings"><span class="more-icon">⚙</span><span><b>Settings</b><small>Preferences and account</small></span></button>
+<button class="more-card" data-go="tools" data-focus="refreshStorage"><span class="more-icon">▦</span><span><b>Storage Manager</b><small>View local storage usage</small></span></button>
+
+<button class="more-card" data-go="tools" data-focus="saveBackupPrefs"><span class="more-icon">⚙</span><span><b>Backup settings</b><small>Automatic backup preferences</small></span></button>
 </div>
 </section>
 </main>
