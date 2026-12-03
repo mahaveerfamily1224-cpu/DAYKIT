@@ -569,8 +569,8 @@ $('#globalSearchBtn')?.addEventListener('click',()=>{const panel=$('#globalSearc
 
 function applyLanguage(){
   document.documentElement.lang=lang;
-  $('[data-i18n]').forEach(el=>{const key=el.dataset.i18n;if(translations[lang][key])el.textContent=translations[lang][key]});
-  $('[data-i18n-placeholder]').forEach(el=>{const key=el.dataset.i18nPlaceholder;if(translations[lang][key])el.placeholder=translations[lang][key]});
+  $$('[data-i18n]').forEach(el=>{const key=el.dataset.i18n;if(translations[lang][key])el.textContent=translations[lang][key]});
+  $$('[data-i18n-placeholder]').forEach(el=>{const key=el.dataset.i18nPlaceholder;if(translations[lang][key])el.placeholder=translations[lang][key]});
   const button=$('#langBtn');if(button)button.textContent=lang==='en'?'தமிழ்':'English';
   render();
 }
