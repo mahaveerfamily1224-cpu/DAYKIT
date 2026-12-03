@@ -290,9 +290,10 @@ $('#unlockForm')?.addEventListener('submit',async e=>{e.preventDefault();const p
 /* Merge-by-record-ID sync: newest updated record wins; delete tombstones prevent resurrection. */
 function recordTime(x){return Date.parse(x?.updatedAt||x?.deletedAt||x?.created||x?.date||0)||0}
 function mergeCloudData(local,remote){
- const keys=['docs','expenses','tasks','warranties','salaryCycles','income','birthdays'];
- const merged={};for(const key of keys){const map=new Map();for(const x of [...(remote[key]||[]),...(local[key]||[])]){if(!x?.id)continue;const old=map.get(x.id);if(!old||recordTime(x)>=recordTime(old))map.set(x.id,x)}merged[key]=[...map.values()]}
- const tombstones=new Map();for(const x of [...(remote.recycleBin||[]),...(local.recycleBin||[])]){const key=x.collection+':'+x.record?.id,old=tombstones.get(key);if(!old||recordTime(x)>=recordTime(old))tombstones.set(key,x)}
+ const safe=(obj,key)=>Array.isArray(obj?.[key])?obj[key]:[];
+ const keys=['docs','expenses','tasks','warranties','salaryCycles','income','birthdays','events'];
+ const merged={};for(const key of keys){const map=new Map();for(const x of [...safe(remote,key),...safe(local,key)]){if(!x?.id)continue;const old=map.get(x.id);if(!old||recordTime(x)>=recordTime(old))map.set(x.id,x)}merged[key]=[...map.values()]}
+ const tombstones=new Map();for(const x of [...safe(remote,'recycleBin'),...safe(local,'recycleBin')]){if(!x||typeof x!=='object')continue;const key=String(x.collection||'')+':'+String(x.record?.id||''),old=tombstones.get(key);if(!old||recordTime(x)>=recordTime(old))tombstones.set(key,x)}
  merged.recycleBin=[...tombstones.values()];
  for(const tomb of merged.recycleBin){const key=tomb.collection,arr=merged[key];if(!Array.isArray(arr))continue;const active=arr.find(x=>x.id===tomb.record?.id);if(active&&recordTime(tomb)>=recordTime(active))merged[key]=arr.filter(x=>x.id!==active.id)}
  return merged;
@@ -344,14 +345,13 @@ document.addEventListener('click',e=>{let b=e.target.closest('[data-del]');if(b&
 document.addEventListener('change',e=>{if(e.target.dataset.done){let x=data.tasks.find(x=>x.id===e.target.dataset.done);if(x){x.done=e.target.checked;x.updatedAt=new Date().toISOString()}save().then(render).then(scheduleBirthdayNotifications).catch(err=>alert('Update failed: '+err.message))}});
 $('#splitBtn').onclick=()=>{let a=Number($('#bill').value),p=Number($('#people').value);$('#splitResult').textContent=a>0&&p>0?'Each person pays '+money(a/p):'Enter a valid bill and number of people.'};
 $('#unitBtn').onclick=()=>$('#unitResult').textContent=Number($('#km').value)>=0?(Number($('#km').value)*.621371).toFixed(2)+' miles':'Enter kilometres';
-$('#qrBtn').onclick=()=>{let t=$('#qrText').value.trim();if(!t)return;$('#qrResult').textContent='Offline QR generation will be added in a later release.'};
+
 
 function validateBackup(obj){
   if(!obj||obj.app!=='DAYKIT'||!obj.data||typeof obj.data!=='object')throw new Error('This is not a valid DAYKIT backup.');
-  for(const key of ['docs','expenses','tasks','warranties'])if(!Array.isArray(obj.data[key]))throw new Error('Backup is missing '+key+'.');
-  for(const key of ['salaryCycles','income','birthdays','events','recycleBin'])if(obj.data[key]!==undefined&&!Array.isArray(obj.data[key]))throw new Error('Backup contains invalid '+key+'.');
-  for(const doc of obj.data.docs)if(!doc||typeof doc!=='object'||typeof doc.name!=='string')throw new Error('Backup contains an invalid document record.');
-  return {docs:obj.data.docs,expenses:obj.data.expenses,tasks:obj.data.tasks,warranties:obj.data.warranties,salaryCycles:obj.data.salaryCycles||[],income:obj.data.income||[],birthdays:obj.data.birthdays||[],events:obj.data.events||[],recycleBin:obj.data.recycleBin||[]};
+  const out={};for(const key of ['docs','expenses','tasks','warranties','salaryCycles','income','birthdays','events','recycleBin']){const value=obj.data[key];if(value!==undefined&&!Array.isArray(value))throw new Error('Backup contains invalid '+key+'.');out[key]=Array.isArray(value)?value:[]}
+  for(const doc of out.docs)if(!doc||typeof doc!=='object'||typeof doc.name!=='string')throw new Error('Backup contains an invalid document record.');
+  return out;
 }
 $('#exportBtn').onclick=async()=>{
   const btn=$('#exportBtn');btn.disabled=true;setBackupStatus('Preparing backup…');
