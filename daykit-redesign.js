@@ -13,7 +13,7 @@ function applyDaykitLayout(){
  if(!tabs||!finance||!planner||!tools||!header)return false;
  document.documentElement.dataset.daykitLayout='v2';
  tabs.innerHTML=[
-  ['home','⌂','Home'],['finance','◈','Finance'],['planner','✓','Planner'],['warranty','▣','Warranty'],['tools','⚙','Tools']
+  ['home','⌂','Home'],['finance','◈','Finance'],['planner','✓','Planner'],['warranty','▣','Warranty'],['more','•••','More']
  ].map(([page,icon,label])=>'<button class="tab '+(page==='home'?'active':'')+'" data-page="'+page+'"><span class="nav-icon">'+icon+'</span><span>'+label+'</span></button>').join('');
  const search=$('.premium-search'),results=$('#searchResults');
  if(search&&results){
@@ -50,7 +50,7 @@ function applyDaykitLayout(){
  addPanel('Biometric unlock',bioCard);
  $('#toolsGoogleConnect')?.addEventListener('click',()=>$('#googleStartBtn')?.click());
  const doc=$('#page-docs');if(doc)doc.classList.add('hidden');
- const more=$('#page-more');if(more)more.classList.add('hidden');
+
  const statLabel=$('#docCount')?.previousElementSibling;if(statLabel)statLabel.textContent='Warranty records';
  const quick=$('.tiles');
  if(quick){
