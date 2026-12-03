@@ -26,6 +26,28 @@
 <button class="tab" data-page="more"><span class="nav-icon">•••</span><span>More</span></button>
 </nav>
 <section id="page-home" class="page active">
+<section class="life-inbox-hero">
+  <div class="life-inbox-copy"><p class="eyebrow">LIFE INBOX · DAYKIT 3.0</p><h2>Your life, in one place.</h2><p>Capture it once. Find it whenever you need it.</p></div>
+  <div class="life-inbox-mark" aria-hidden="true">✦</div>
+</section>
+<section class="smart-capture toolcard" aria-labelledby="smartCaptureTitle">
+  <div class="smart-capture-heading"><div><p class="eyebrow">OFFLINE SMART CAPTURE</p><h2 id="smartCaptureTitle">What’s on your mind?</h2></div><span class="capture-spark">✧</span></div>
+  <form id="smartCaptureForm" class="smart-capture-form">
+    <input id="smartCaptureInput" type="text" maxlength="180" autocomplete="off" placeholder="Try: EB bill ₹1200 Dec 15" aria-label="Describe an expense, task, bill or event" required>
+    <button class="primary" type="submit">＋ Add</button>
+  </form>
+  <p class="capture-hint">Examples: “Lunch ₹180” · “Pay credit card bill tomorrow” · “Team meeting Friday”</p>
+  <p id="smartCaptureStatus" class="capture-status" role="status" aria-live="polite">Works on your device — no server or AI subscription needed.</p>
+</section>
+<section class="home-overview">
+  <div class="section-head"><h2>Today at a glance</h2><span class="overview-date" id="homeOverviewDate"></span></div>
+  <div class="home-overview-grid">
+    <article class="overview-card"><span>Open tasks</span><strong id="homeOpenTasks">0</strong><small>To do</small></article>
+    <article class="overview-card"><span>Upcoming</span><strong id="homeUpcoming">0</strong><small>Next 7 days</small></article>
+    <article class="overview-card"><span>Expiring</span><strong id="homeExpiring">0</strong><small>Next 30 days</small></article>
+  </div>
+  <div id="homeAgenda" class="home-agenda"></div>
+</section>
 <div class="section-head"><h2 data-i18n="quick">Quick actions</h2></div>
 <div class="tiles">
 <button class="tile" data-go="docs"><b>＋</b><span data-i18n="adddoc">Add document</span></button>
@@ -149,7 +171,7 @@
 <button type="button" data-go="calendar" data-focus="eventTitle">▦ <span>Add event</span></button>
 </div>
 </details>
-<footer>DAYKIT V2 · Smart insights · Local-first · Optional Google Drive</footer>
+<footer>DAYKIT 3.0 · LIFE INBOX · Offline-first · Optional Google Drive</footer>
 <script type="module" src="./app.js"></script>
 <script type="module" src="./premium.js"></script>
 <script type="module" src="./daykit-redesign.js"></script>
