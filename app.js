@@ -27,9 +27,6 @@ welcomeGoogleButton?.addEventListener('click', async () => {
     welcomeGoogleButton.disabled = false;
   }
 });
-welcomeOfflineButton?.addEventListener('click', () => {
-  closeWelcome();
-});
 
 const DB='daykit-v1', STORE='records';
 let data={docs:[],expenses:[],tasks:[],warranties:[],salaryCycles:[],income:[],birthdays:[],events:[],recycleBin:[]}, db;
@@ -58,9 +55,9 @@ function showPage(p){
   const viewMap={finance:'finance',expenses:'finance',money:'finance',bills:'bills',reports:'reports',premium:'finance'};
   const plannerRoutes=['calendar','birthdays'];
   const target=viewMap[p]?'premium':plannerRoutes.includes(p)?'planner':p;
-  $('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+target));
+  $$('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+target));
   const activeTab=p==='premium'?'finance':target==='premium'?'finance':target;
-  $('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===activeTab));
+  $$('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===activeTab));
   if(target==='premium'&&window.DAYKITswitchPremiumView)window.DAYKITswitchPremiumView(viewMap[p]||'finance');
   if(['finance','expenses','money','bills','reports','premium','calendar','birthdays'].includes(p))window.scrollTo({top:0,behavior:'smooth'});
   if(plannerRoutes.includes(p)){const section=document.getElementById(p==='calendar'?'page-calendar':'page-birthdays');section?.scrollIntoView({behavior:'smooth',block:'start'});window.DAYKITrenderCalendar?.()}
@@ -357,6 +354,7 @@ function updateWelcomeAccount() {
 function closeWelcome() {
   const screen = $('#welcomeScreen');
   if (screen) screen.classList.add('hidden');
+  document.body.classList.add('daykit-authenticated');
 }
 function updateDriveAccount() {
   const email = localStorage.getItem('daykit-drive-email');
@@ -496,9 +494,6 @@ $('#langBtn').onclick=()=>{lang=lang==='en'?'ta':'en';localStorage.setItem('dayk
 (async()=>{
   updateDriveAccount();
   updateWelcomeAccount();
-  // If this device has already connected a Google account, don't show the
-  // first-run welcome/sign-in screen again after an app restart.
-  if(localStorage.getItem('daykit-drive-email'))closeWelcome();
   const autoToggle=$('#autoDriveSync');if(autoToggle)autoToggle.checked=localStorage.getItem('daykit-auto-sync')==='1';
   try{db=await openDB();await load();render();await scheduleBirthdayNotifications();if(localStorage.getItem('daykit-pin-lock'))lockApp()}
   catch(e){console.error(e);alert('Local database is unavailable. Please check device storage permissions and try again.')}

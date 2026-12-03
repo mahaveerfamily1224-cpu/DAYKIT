@@ -14,7 +14,7 @@ html{background:var(--dk-bg);scroll-behavior:smooth}
 body{margin:0;background:var(--dk-bg);color:var(--dk-text);font-family:"Inter Variable",Inter,system-ui,sans-serif;letter-spacing:-.012em;padding-bottom:calc(94px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
-.topbar{position:sticky;top:0;z-index:80;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px max(18px,calc((100% - 1120px)/2));background:color-mix(in srgb,var(--dk-surface) 91%,transparent);backdrop-filter:blur(20px);border-bottom:1px solid var(--dk-line)}
+.topbar{position:sticky;top:0;z-index:80;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:max(28px,env(safe-area-inset-top,0px)) max(18px,calc((100% - 1120px)/2)) 13px;background:color-mix(in srgb,var(--dk-surface) 91%,transparent);backdrop-filter:blur(20px);border-bottom:1px solid var(--dk-line)}
 .brand{font-family:"Manrope Variable",Manrope,system-ui,sans-serif;font-size:25px;font-weight:850;letter-spacing:-1.3px;color:var(--dk-text)}
 .brand span{color:var(--dk-accent)}
 .tag{font-size:11px;color:var(--dk-muted);margin-top:1px}
@@ -160,3 +160,16 @@ footer{color:var(--dk-muted)}
 #page-premium .premium-view{scroll-margin-top:110px}
 .bottom-nav .tab{min-height:54px}
 @media(max-width:620px){.topbar{padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:14px}.global-search-panel{padding:10px 14px}}
+
+/* Mandatory Google sign-in gate and Android system-bar clearance */
+body:not(.daykit-authenticated)>.topbar,
+body:not(.daykit-authenticated)>main{visibility:hidden;pointer-events:none}
+#welcomeScreen{z-index:1300;padding:calc(22px + env(safe-area-inset-top,0px)) 22px calc(22px + env(safe-area-inset-bottom,0px))}
+#welcomeScreen .google-start{min-height:50px;font-size:15px}
+#welcomeScreen .google-start:disabled{opacity:.65;cursor:wait}
+.topbar{min-height:calc(76px + max(28px,env(safe-area-inset-top,0px)));scroll-margin-top:0}
+@media(max-width:620px){
+ .topbar{padding-top:max(28px,env(safe-area-inset-top,0px));gap:8px}
+ .topbar .actions{gap:5px}
+ .topbar .ghost{padding:8px 9px;min-width:38px}
+}

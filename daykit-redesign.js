@@ -41,7 +41,7 @@ function applyDaykitLayout(){
  const settings=$('#pv-settings');if(settings){settings.classList.remove('premium-view','active');settings.classList.add('embedded-page')}
  const pinCard=$('#pinSetupForm')?.closest('.toolcard');
  const bioCard=$('#appBioBtn')?.closest('.premium-card');
- tools.innerHTML='<div class="tools-intro"><p class="eyebrow">YOUR DAYKIT CONTROL CENTRE</p><h2>Tools & settings</h2><p class="muted">Backup, sync, storage and app preferences — all in one place.</p><button class="primary" id="toolsGoogleConnect" type="button">Connect Google account</button><p class="muted" id="toolsAccountStatus">Google sign-in is optional. DAYKIT works offline.</p></div>';
+ tools.innerHTML='<div class="tools-intro"><p class="eyebrow">YOUR DAYKIT CONTROL CENTRE</p><h2>Tools & settings</h2><p class="muted">Backup, sync, storage and app preferences — all in one place.</p><button class="primary" id="toolsGoogleConnect" type="button">Connect Google account</button><p class="muted" id="toolsAccountStatus">Google account required. Drive backup and sync are managed here.</p></div>';
  const addPanel=(title,node)=>{if(!node)return;const wrap=document.createElement('section');wrap.className='tools-panel';const h=document.createElement('h2');h.textContent=title;wrap.append(h,node);tools.append(wrap)};
  addPanel('Backup & Google Drive sync',backup);
  addPanel('Storage manager',storage);
@@ -61,7 +61,6 @@ function applyDaykitLayout(){
  $$('.quick-add-menu [data-go="bills"]').forEach(x=>{x.dataset.go='bills';x.querySelector('span').textContent='Add bill'});
  const quickMenu=$('.quick-add-menu');
  if(quickMenu&&!quickMenu.querySelector('[data-go="warranty"]'))quickMenu.insertAdjacentHTML('beforeend','<button type="button" data-go="warranty" data-focus="warrantyTitle">▣ <span>Add warranty</span></button>');
- const welcome=$('#welcomeScreen');welcome?.classList.add('hidden');
  const searchInput=$('#universalSearch');if(searchInput)searchInput.placeholder='Search expenses, tasks, bills, events, warranties…';
  return true;
 }
