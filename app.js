@@ -5,7 +5,7 @@ import { Share } from '@capacitor/share';
 import { GoogleSignIn } from '@capawesome/capacitor-google-sign-in';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
-const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 
 // Remember that this device has completed the initial Google sign-in.
 // Drive API access tokens remain in memory only and are refreshed when Drive is used.
